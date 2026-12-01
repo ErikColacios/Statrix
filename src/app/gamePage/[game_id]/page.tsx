@@ -9,6 +9,9 @@ import ReviewSection from '@/components/ReviewSection'
 import AddGame from '@/components/AddGame'
 import getSessionUser from '@/actions/getSessionUser'
 import { ReviewMode } from '@/enums/ReviewMode'
+import getSimilarGamesIGDB from '@/actions/getSimilarGamesIGDB'
+import Link from 'next/link'
+import CardSlider from '@/components/CardSlider'
 
 export default async function GamePage({ params }: { params: { list_id: string; game_id: number } }) {
     const session = await getSessionUser()
@@ -29,6 +32,8 @@ export default async function GamePage({ params }: { params: { list_id: string; 
             </main>
         )
     }
+
+    const similarGames = await getSimilarGamesIGDB(game.id, game.genres?.map((genre: any) => genre.id) ?? [])
 
     return (
         <main className="min-h-screen bg-black text-white">
@@ -161,6 +166,27 @@ export default async function GamePage({ params }: { params: { list_id: string; 
                     <section className="mt-16">
                         <h2 className="text-xl font-semibold mb-5">Screenshots</h2>
                         <SliderImages screenshots={game.screenshots} />
+                    </section>
+                )}
+
+                {/* Similar games */}
+                {similarGames.length > 0 && (
+                    <section className="mt-16">
+                        <div className="mb-5">
+                            <h2 className="text-xl font-semibold">Similar games</h2>
+                            <p className="text-sm text-gray-500 mt-1">Games with the same genres as {game.name}.</p>
+                        </div>
+                        <CardSlider slideClassName="w-32! sm:w-40! md:w-44!" showNavigation>
+                            {similarGames.map((similarGame) => (
+                                <Link key={similarGame.id} href={`/gamePage/${similarGame.id}`} className="group block min-w-0">
+                                    <div className="aspect-3/4 rounded-lg overflow-hidden ring-1 ring-white/10 bg-zinc-900 transition group-hover:ring-green-500/60">
+                                        <img src={`https://images.igdb.com/igdb/image/upload/t_cover_big/${similarGame.cover.image_id}.jpg`} alt={`${similarGame.name} cover`} loading="lazy"
+                                            className="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
+                                    </div>
+                                    <p className="mt-2 text-sm text-gray-400 truncate transition group-hover:text-white">{similarGame.name}</p>
+                                </Link>
+                            ))}
+                        </CardSlider>
                     </section>
                 )}
 

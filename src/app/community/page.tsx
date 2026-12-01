@@ -47,7 +47,7 @@ export default async function Community() {
                     </div>
                 )}
 
-                <CardSlider>
+                <CardSlider showNavigation>
                     {feed.activity.map((activity: FeedActivity) => (
                         <div key={activity.activity_id}
                             className="group relative min-h-80 overflow-hidden rounded-2xl border border-edge bg-card bg-cover bg-center transition duration-300 hover:-translate-y-1 hover:border-green-500/50 hover:shadow-[0_25px_50px_-20px_rgba(34,197,94,0.45)]"
@@ -130,7 +130,7 @@ export default async function Community() {
                     </div>
                 )}
 
-                <CardSlider slideClassName="w-80! sm:w-md! lg:w-lg!">
+                <CardSlider slideClassName="w-80! sm:w-md! lg:w-lg!" showNavigation>
                     {popular.lists.map((list: PopularList) => (
                         <Link key={list.list_id} href={`/list/${list.list_id}`} className="block transition duration-300 hover:-translate-y-1">
                             {/* List expects the camelCase shape used by the landing page */}
