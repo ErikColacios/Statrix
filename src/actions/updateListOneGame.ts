@@ -1,7 +1,6 @@
 "use server";
 import { pool } from "@/util/postgres";
 import getSessionUser from "./getSessionUser";
-import { GameStatus } from "@/enums/GameStatus";
 import { List } from "@/types/List";
 
 export default async function updateListOneGame(
@@ -34,7 +33,7 @@ export default async function updateListOneGame(
                     user_id, game_id, game_name, game_base_image, score, hours_played, status
                 ) VALUES ($1, $2, $3, $4, $5, $6, $7)
                 ON CONFLICT (user_id, game_id) DO NOTHING`,
-      [userId, gameId, gameName, gameBaseImage, null, null, GameStatus.PLAYING]
+      [userId, gameId, gameName, gameBaseImage, null, null, null]
     );
 
     await client.query("COMMIT");

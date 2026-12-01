@@ -3,7 +3,6 @@ import type { Game } from "../types/Game";
 import { v4 as uuid } from "uuid";
 import getSessionUser from "./getSessionUser";
 import { pool } from "@/util/postgres";
-import { GameStatus } from "../enums/GameStatus";
 import { GameIGDB } from "@/types/GameIGDB";
 import { ListMode } from "@/enums/ListMode";
 
@@ -51,7 +50,7 @@ export async function insertList(listName: string, listDescription:string, listV
           gameName,
           gameImageId,
           gameBaseImage,
-          GameStatus.PLAYING,
+          null, // No status: adding a game to a list doesn't mean the user is playing it
           "-"
         ]
       );
