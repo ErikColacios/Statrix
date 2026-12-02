@@ -28,8 +28,8 @@ export default async function updateUserVideogame(userGameUpdated:UserGame) {
       // If the user has no data with this game then we add it
 
       await pool.query(
-        `INSERT INTO user_videogame (user_id, game_id, favourite, score, hours_played, year_completed, game_name, game_image_id, game_base_image, status)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        `INSERT INTO user_videogame (user_id, game_id, favourite, score, hours_played, year_completed, game_name, game_image_id, game_base_image, status, want_to_play)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [
           userId,
           userGameUpdated.game_id,
@@ -41,6 +41,7 @@ export default async function updateUserVideogame(userGameUpdated:UserGame) {
           userGameUpdated.game_image_id,
           userGameUpdated.game_base_image,
           userGameUpdated.status,
+          userGameUpdated.want_to_play === true,
         ],
       );
 
@@ -50,9 +51,9 @@ export default async function updateUserVideogame(userGameUpdated:UserGame) {
 
     } else {
       await pool.query(
-        `UPDATE user_videogame SET status = $1, score = $2, hours_played= $3, year_completed = $4, favourite = $5
-          WHERE user_id = $6 AND game_id = $7`,
-        [userGameUpdated.status, userGameUpdated.score, userGameUpdated.hours_played, userGameUpdated.year_completed, userGameUpdated.favourite, userId, userGameUpdated.game_id ]
+        `UPDATE user_videogame SET status = $1, score = $2, hours_played= $3, year_completed = $4, favourite = $5, want_to_play = $6
+          WHERE user_id = $7 AND game_id = $8`,
+        [userGameUpdated.status, userGameUpdated.score, userGameUpdated.hours_played, userGameUpdated.year_completed, userGameUpdated.favourite, userGameUpdated.want_to_play === true, userId, userGameUpdated.game_id ]
       );
 
       insertUserGameActivity(activityChanges)
@@ -79,6 +80,16 @@ function manageActivityChanges(previousUserGame: UserGame, userGameUpdated: User
       }
       activityChanges.push(favouriteChange);
     }
+  }
+
+  // Only when the game is added to the "want to play" list (not when it's removed)
+  if (userGameUpdated?.want_to_play === true && previousUserGame?.want_to_play !== true) {
+    const wantToPlayChange: Activity = {
+      user_id: userId, user_name: userName, game_id: userGameUpdated.game_id, activity_id: 0, game_name: userGameUpdated.game_name, game_base_image: userGameUpdated.game_base_image,
+      action: "wants to play",
+      action_date: new Date(),
+    }
+    activityChanges.push(wantToPlayChange);
   }
 
   if (previousUserGame?.score.toString() !== userGameUpdated?.score.toString()) {

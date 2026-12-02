@@ -7,6 +7,8 @@ export type UserGame = {
   game_image_id: string,
   game_base_image: string,
   favourite: boolean
+  // The user wants to play the game (wishlist)
+  want_to_play: boolean,
   score: number,
   hours_played: number | undefined,
   status: GameStatus | undefined,

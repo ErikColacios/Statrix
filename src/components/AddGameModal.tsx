@@ -30,6 +30,7 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
     const [userGameInfo, setUserGameInfo] = useState<UserGame>()
     const [selectedStatus, setSelectedStatus] = useState<GameStatus>()
     const [starred, setStarred] = useState<boolean>(false)
+    const [wantToPlay, setWantToPlay] = useState<boolean>(false)
     // Kept as the input text, so it can be empty while typing. It is converted to a number when saving
     const [hoursPlayed, setHoursPlayed] = useState<string>("")
     const [yearCompleted, setYearCompleted] = useState<string>("-")
@@ -99,6 +100,7 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
             setScore(userGameInfo?.score)
             setSelectedStatus(userGameInfo?.status)
             setStarred(userGameInfo?.favourite)
+            setWantToPlay(userGameInfo?.want_to_play === true)
             // 0 hours shows the field empty (with the 0 placeholder), so the user can type directly
             setHoursPlayed(userGameInfo?.hours_played ? String(userGameInfo.hours_played) : "")
             setYearCompleted(userGameInfo?.year_completed)
@@ -169,6 +171,7 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
             game_image_id: imageId,
             game_base_image: `https://images.igdb.com/igdb/image/upload/t_720p/${imageId}.png`,
             favourite: starred,
+            want_to_play: wantToPlay,
             score: Number(score),
             hours_played: hoursPlayed === "" ? 0 : parseFloat(hoursPlayed),
             status: selectedStatus,
@@ -240,6 +243,14 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
                                 <StarButton handleStarred={handleStarred} favourite={starred} gameId={gameId} />
                                 <p>Mark as favourite</p>
                             </div>
+                        }
+                        {/* Want to play (wishlist) */}
+                        {userId &&
+                            <button onClick={() => setWantToPlay(!wantToPlay)} aria-pressed={wantToPlay} title="Add to the games you want to play"
+                                className={`flex items-center gap-2 px-3 py-1 rounded-full border text-xs transition ${wantToPlay ? 'bg-sky-500/15 border-sky-500/40 text-sky-300' : 'bg-white/5 border-white/10 text-zinc-300 hover:text-white hover:bg-white/10'}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill={wantToPlay ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
+                                Want to play
+                            </button>
                         }
                     </aside>
 

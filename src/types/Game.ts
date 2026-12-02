@@ -21,6 +21,7 @@ export type Game = {
     score:number
     hours_played:number,
     favourite:boolean,
+    want_to_play:boolean,
     status: GameStatus,
     year_completed:string,
     rank_order:number | null

@@ -14,11 +14,22 @@ import { GameStatus } from "@/enums/GameStatus"
 import { motion } from "framer-motion"
 import SkeletonMyGames from "./skeleton"
 
+// The wish list is not a status (a game can be in the wish list and have any status), but it's shown like the status sections
+const WISH_LIST = "Wish list"
+type GamesView = GameStatus | "All" | typeof WISH_LIST
+
+// true if the game must be shown in the selected section
+function isGameInView(game: Game, view: GamesView): boolean {
+    if (view === "All" || view === GameStatus.NONE) return true
+    if (view === WISH_LIST) return game.want_to_play === true
+    return game.status === view
+}
+
 export default function MyGames() {
 
     const [gameClicked, setGameClicked] = useState<Game>()
     const [modalType, setModalType] = useState<string>("")
-    const [viewGameStatus, setViewGameStatus] = useState<GameStatus | "All">(GameStatus.NONE)
+    const [viewGameStatus, setViewGameStatus] = useState<GamesView>(GameStatus.NONE)
     const [gameList, setGameList] = useState<Game[]>()
     const [gameListFiltered, setGameListFiltered] = useState<Game[]>()
     const [searchForm, formAction] = useFormState<any, FormData>(handleSearchGame, undefined)
@@ -28,6 +39,7 @@ export default function MyGames() {
     const [completedGames, setCompletedGames] = useState<number>(0)
     const [onholdGames, setOnholdGames] = useState<number>(0)
     const [droppedGames, setDroppedGames] = useState<number>(0)
+    const [wishListGames, setWishListGames] = useState<number>(0)
 
     // Toast state
     const timerRef = useRef(0)
@@ -55,21 +67,23 @@ export default function MyGames() {
         setCompletedGames(games.filter((game: Game) => game.status === GameStatus.COMPLETED).length)
         setOnholdGames(games.filter((game: Game) => game.status === GameStatus.ON_HOLD).length)
         setDroppedGames(games.filter((game: Game) => game.status === GameStatus.DROPPED).length)
+        setWishListGames(games.filter((game: Game) => game.want_to_play === true).length)
     }
 
     // Reflects the changes saved in AddGameModal without fetching the games again
     function handleGameUpdated(userGame: UserGame) {
         const applyChanges = (game: Game): Game => game.game_id === userGame.game_id
-            ? { ...game, score: userGame.score, hours_played: userGame.hours_played ?? 0, favourite: userGame.favourite, status: userGame.status ?? game.status, year_completed: userGame.year_completed }
+            ? { ...game, score: userGame.score, hours_played: userGame.hours_played ?? 0, favourite: userGame.favourite, want_to_play: userGame.want_to_play, status: userGame.status ?? game.status, year_completed: userGame.year_completed }
             : game
 
         const updatedGames: Game[] = (gameList ?? []).map(applyChanges)
         setGameList(updatedGames)
         updateStatusCounters(updatedGames)
 
-        // If a status filter is active, the game disappears from the view when its status changes
+        // If a section is open, the game disappears from the view when it doesn't belong to it anymore
+        // (for example, when its status changes or it's removed from the wish list)
         setGameListFiltered(prev => (prev ?? []).map(applyChanges)
-            .filter((game: Game) => viewGameStatus === "All" || viewGameStatus === GameStatus.NONE || game.status === viewGameStatus))
+            .filter((game: Game) => isGameInView(game, viewGameStatus)))
     }
 
 
@@ -246,6 +260,36 @@ export default function MyGames() {
                                 </button>
                             )
                         })}
+
+                        {/* Wish list: games marked as "Want to play" */}
+                        <button className="group md:col-span-2 relative isolate overflow-hidden text-left rounded-3xl border border-white/10 bg-zinc-900/60 p-6 transition duration-300 hover:-translate-y-0.5 hover:border-sky-500/60"
+                            onClick={() => { setViewGameStatus(WISH_LIST), setGameListFiltered(gameList?.filter((game: Game) => game.want_to_play === true)) }}>
+                            {/* Colored glow */}
+                            <div className="absolute -top-16 -right-16 -z-10 w-56 h-56 rounded-full blur-3xl opacity-60 transition duration-500 group-hover:opacity-100 bg-sky-500/20" aria-hidden="true" />
+
+                            <div className="flex items-center gap-4">
+                                <span className="shrink-0 flex items-center justify-center w-12 h-12 rounded-2xl bg-linear-to-br from-sky-500 to-cyan-400 shadow-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-2xl sm:text-3xl font-bold">Wish list</p>
+                                    <p className="mt-1 text-sm text-zinc-400">
+                                        <span className="text-zinc-200 font-medium">{wishListGames} {wishListGames === 1 ? "game" : "games"}</span> you want to play
+                                    </p>
+                                </div>
+
+                                {/* Fanned covers */}
+                                <div className="ml-auto flex pr-2" aria-hidden="true">
+                                    {(gameList ?? []).filter((game: Game) => game.want_to_play === true).slice(0, 5).map((game: Game, index: number) => (
+                                        <img key={index} src={game.game_base_image} alt=""
+                                            className={`w-10 sm:w-14 aspect-3/4 object-cover rounded-lg ring-2 ring-zinc-900 shadow-xl -ml-5 first:ml-0 transition duration-300 group-hover:-translate-y-1 ${index >= 3 ? "hidden sm:block" : ""}`} />
+                                    ))}
+                                    {wishListGames === 0 &&
+                                        <div className="w-10 sm:w-14 aspect-3/4 rounded-lg border border-dashed border-white/20" />
+                                    }
+                                </div>
+                            </div>
+                        </button>
                     </section>
                 }
 
@@ -274,6 +318,7 @@ export default function MyGames() {
                             {viewGameStatus === GameStatus.COMPLETED && <p className="bg-green-500/10 text-green-400 rounded p-1 px-3 py-1.5 text-lg font-semibold" >{completedGames} game/s completed</p>}
                             {viewGameStatus === GameStatus.ON_HOLD && <p className="bg-purple-500/10 text-purple-400 rounded p-1 px-3 py-1.5 text-lg font-semibold">{onholdGames} game/s on hold</p>}
                             {viewGameStatus === GameStatus.DROPPED && <p className="bg-rose-500/10 text-rose-400 rounded p-1 px-3 py-1.5 text-lg font-semibold">{droppedGames} game/s dropped</p>}
+                            {viewGameStatus === WISH_LIST && <p className="bg-sky-500/10 text-sky-400 rounded p-1 px-3 py-1.5 text-lg font-semibold">{wishListGames} game/s in your wish list</p>}
                         </div>
                         {gameListFiltered?.map((game: Game, index: number) => (
                             <div key={index}

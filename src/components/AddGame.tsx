@@ -21,6 +21,7 @@ export default function AddGame({ game, userName, avatarImage }: Props) {
     const router = useRouter()
     const [selectedStatus, setSelectedStatus] = useState<GameStatus>()
     const [starred, setStarred] = useState<boolean>(false)
+    const [wantToPlay, setWantToPlay] = useState<boolean>(false)
     // Kept as the input text, so it can be empty while typing. It is converted to a number when saving
     const [hoursPlayed, setHoursPlayed] = useState<string>('')
     const [yearCompleted, setYearCompleted] = useState<string>('-')
@@ -49,6 +50,7 @@ export default function AddGame({ game, userName, avatarImage }: Props) {
             setScore(Number(userGame.score) || 0)
             setSelectedStatus(userGame.status)
             setStarred(userGame.favourite)
+            setWantToPlay(userGame.want_to_play === true)
             // 0 hours shows the field empty (with the 0 placeholder), so the user can type directly
             setHoursPlayed(userGame.hours_played ? String(userGame.hours_played) : '')
             setYearCompleted(userGame.year_completed ?? '-')
@@ -98,6 +100,7 @@ export default function AddGame({ game, userName, avatarImage }: Props) {
             game_image_id: game.cover.image_id,
             game_base_image: `https://images.igdb.com/igdb/image/upload/t_720p/${game.cover.image_id}.png`,
             favourite: starred,
+            want_to_play: wantToPlay,
             score: Number(score),
             hours_played: hoursPlayed === '' ? 0 : parseFloat(hoursPlayed),
             status: selectedStatus,
@@ -201,10 +204,16 @@ export default function AddGame({ game, userName, avatarImage }: Props) {
                             ))}
                         </div>
 
-                        <div className="flex items-center gap-2 lg:ml-auto text-sm">
+                        <div className="flex flex-wrap items-center gap-2 lg:ml-auto text-sm">
                             <button onClick={() => setStarred(!starred)} aria-label="Mark as favourite" aria-pressed={starred}
                                 className={`flex items-center justify-center h-9 w-9 rounded-lg border transition ${starred ? 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400' : 'border-white/10 text-gray-400 hover:text-white hover:bg-white/5'}`}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill={starred ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
+                            </button>
+                            {/* Want to play (wishlist) */}
+                            <button onClick={() => setWantToPlay(!wantToPlay)} aria-pressed={wantToPlay} title="Add to the games you want to play"
+                                className={`flex items-center justify-center gap-2 h-9 px-3 rounded-lg border transition ${wantToPlay ? 'bg-sky-500/10 border-sky-500/30 text-sky-300' : 'border-white/10 text-gray-400 hover:text-white hover:bg-white/5'}`}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill={wantToPlay ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
+                                Want to play
                             </button>
                             <button onClick={() => setOpenList(true)}
                                 className="flex items-center justify-center h-9 px-3 rounded-lg border border-white/10 text-gray-300 transition hover:text-white hover:bg-white/5">

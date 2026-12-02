@@ -22,7 +22,7 @@ export const icons = {
 // The ones with isNew show a small green "New" badge (remove it when the section is not new anymore)
 export const mainLinks: { href: string, label: string, icon: React.ReactNode, requiresSession: boolean, isNew?: boolean }[] = [
     { href: "/match", label: "Match", icon: icons.match, requiresSession: true, isNew: true },
-    { href: "/browseGames", label: "Games", icon: icons.games, requiresSession: false },
+    { href: "/browseGames", label: "Browse", icon: icons.games, requiresSession: false },
     { href: "/community", label: "Community", icon: icons.community, requiresSession: true },
     { href: "/friends", label: "Friends", icon: icons.friends, requiresSession: true },
 ]
