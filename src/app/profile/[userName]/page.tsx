@@ -16,6 +16,7 @@ import { Game } from "@/types/Game";
 import ActivityWidget from "@/components/ActivityWidget";
 import { getUserActivity } from "@/actions/getUserActivity";
 import ShareCardButton from "@/components/ShareCardButton";
+import ProfileBento from "@/components/ProfileBento";
 
 // Title, description and Open Graph data of the profile, so a shared link shows the user.
 // The image comes from ./opengraph-image.tsx
@@ -89,9 +90,15 @@ export default async function Profile({ params }: { params: { userName: string }
             </div>
 
             <div className="mx-auto w-full max-w-6xl px-4 pt-24 pb-16">
-                <div className="grid gap-3 lg:grid-cols-12">
+                {/* The bento grid is a client component: clicking All games / Playing / Completed shows those games */}
+                <ProfileBento
+                    userName={user.user_name}
+                    gamesAll={userGameStats.gamesAll}
+                    gamesPlaying={userGameStats.gamesPlaying}
+                    gamesCompleted={userGameStats.gamesCompleted}
 
-                    {/* Profile - widget */}
+                    // Profile - widget
+                    profileWidget={
                     <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg flex flex-col lg:col-span-7">
                         {/* Banner with the avatar over its bottom edge. The avatar is centered over the left column */}
                         <div className="relative">
@@ -172,17 +179,11 @@ export default async function Profile({ params }: { params: { userName: string }
                             </div>
                         </div>
                     </div>
+                    }
 
-                    {/* Stats, same order as before: all games + most played / last review / playing + completed */}
-                    <div className="grid grid-cols-2 gap-3 lg:col-span-5 lg:grid-rows-3">
-                        {/* All games - widget */}
-                        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg flex flex-col justify-between p-4">
-                            <p className="text-sm text-zinc-400">All games</p>
-                            <p className="mt-2 text-5xl sm:text-6xl font-bold">{userGameStats.gamesAll}</p>
-                        </div>
-
-                        {/* Most played game - widget */}
-                        {mostPlayed
+                    // Most played game - widget (the All games, Playing and Completed widgets are inside ProfileBento)
+                    mostPlayedWidget={
+                        mostPlayed
                             ? <Link href={`/gamePage/${mostPlayed.game_id}`} className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg group isolate flex items-end p-4">
                                 <img src={mostPlayed.game_base_image} alt="" aria-hidden="true"
                                     className="absolute inset-0 -z-10 h-full w-full object-cover opacity-50 transition duration-500 group-hover:scale-105 group-hover:opacity-70" />
@@ -196,10 +197,12 @@ export default async function Profile({ params }: { params: { userName: string }
                             : <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg flex flex-col justify-between p-4">
                                 <p className="text-sm text-zinc-400">Most played</p>
                                 <p className="text-sm text-zinc-400">No played games yet...</p>
-                            </div>}
+                            </div>
+                    }
 
-                        {/* Last review - widget */}
-                        {lastReview
+                    // Last review - widget
+                    lastReviewWidget={
+                        lastReview
                             ? <Link href={`/review/${lastReview.review_id}?from=profile`} className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg group isolate col-span-2 flex items-center gap-4 p-4">
                                 <div className="absolute inset-0 -z-20 scale-110 bg-cover bg-center blur-xl transition-transform duration-500 group-hover:scale-125"
                                     style={{ backgroundImage: `url(${lastReview.game_base_image})` }} />
@@ -214,23 +217,10 @@ export default async function Profile({ params }: { params: { userName: string }
                             : <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg col-span-2 flex flex-col justify-between p-4">
                                 <p className="text-sm text-zinc-400">Last review</p>
                                 <p className="text-sm text-zinc-400">No reviews yet...</p>
-                            </div>}
+                            </div>
+                    }>
 
-                        {/* Games playing - widget */}
-                        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg flex flex-col justify-between p-4">
-                            <div aria-hidden="true" className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-blue-500/15 blur-2xl" />
-                            <p className="text-sm text-zinc-400">Playing</p>
-                            <p className="mt-2 text-5xl sm:text-6xl font-bold text-blue-400">{userGameStats.gamesPlaying}</p>
-                        </div>
-
-                        {/* Completed games - widget */}
-                        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg flex flex-col justify-between p-4">
-                            <div aria-hidden="true" className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-green-500/15 blur-2xl" />
-                            <p className="text-sm text-zinc-400">Completed</p>
-                            <p className="mt-2 text-5xl sm:text-6xl font-bold text-green-400">{userGameStats.gamesCompleted}</p>
-                        </div>
-                    </div>
-
+                    {/* Widgets below, they are hidden while the games list is open */}
                     {/* Fav games */}
                     <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-lg p-4 lg:col-span-7">
                         <p className="mb-3 flex items-center gap-1.5 text-sm text-zinc-400">
@@ -268,7 +258,7 @@ export default async function Profile({ params }: { params: { userName: string }
                                     : <p>No featured lists yet.</p>}
                             </div>}
                     </div>
-                </div>
+                </ProfileBento>
             </div>
         </section>
     )
