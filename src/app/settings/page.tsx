@@ -47,6 +47,14 @@ export default function Settings() {
         getUserInfoSession()
     }, [])
 
+    // If the url has a section (like /settings#connections), we scroll to it when the form is shown.
+    // The browser can't do it by itself because the form is rendered after loading the user info
+    useEffect(() => {
+        if (userInfo.length === 0 || !window.location.hash) return
+        const section = document.getElementById(window.location.hash.substring(1))
+        section?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, [userInfo])
+
     async function handleConnectSteam() {
         // Redirect the user to the Steam login page
         router.push('/api/steam/login')
@@ -305,7 +313,8 @@ export default function Settings() {
                                     />
                                 </div>
 
-                                <h3 className="text-xl font-bold text-gray-400 mt-4">Connections</h3>
+                                {/* The id is used by the links to /settings#connections (scroll-mt leaves room for the navbar) */}
+                                <h3 id="connections" className="text-xl font-bold text-gray-400 mt-4 scroll-mt-28">Connections</h3>
                                 <div className="flex space-x-4 items-center">
                                     <img src="/staticImages/icon_steam_gray.png" alt="Steam icon" className="w-8 h-8" />
                                     <div className="flex flex-col">

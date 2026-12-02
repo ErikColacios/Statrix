@@ -16,7 +16,19 @@ import { GameStatus } from "@/enums/GameStatus";
  *   4. Their most played game
  * Then the results are joined in TypeScript.
  */
-export default async function getMatchCandidates(): Promise<{ success: boolean, message: string, enabled: boolean, candidates: MatchCandidate[] }> {
+// Minimum number of games in the library to use matchmaking (with less games there are almost no games in common)
+const MIN_GAMES = 5;
+
+export default async function getMatchCandidates(): Promise<{
+    success: boolean,
+    message: string,
+    enabled: boolean,
+    candidates: MatchCandidate[],
+    // When the user has less than MIN_GAMES games, needsGames is true and no candidates are searched
+    needsGames?: boolean,
+    myGamesCount?: number,
+    minGames?: number,
+}> {
     const session: any = await getSessionUser();
     const userId: string | undefined = session?.user?.id;
 
@@ -29,6 +41,13 @@ export default async function getMatchCandidates(): Promise<{ success: boolean, 
         const me = await pool.query(`SELECT matchmaking_enabled FROM users WHERE user_id = $1`, [userId]);
         if (me.rows[0]?.matchmaking_enabled !== true) {
             return { success: true, message: "Matchmaking is disabled.", enabled: false, candidates: [] };
+        }
+
+        // With few games in the library the user must add more games before searching players
+        const myGames = await pool.query(`SELECT COUNT(*) AS games FROM user_videogame WHERE user_id = $1`, [userId]);
+        const myGamesCount = Number(myGames.rows[0].games);
+        if (myGamesCount < MIN_GAMES) {
+            return { success: true, message: "Not enough games in the library.", enabled: true, candidates: [], needsGames: true, myGamesCount, minGames: MIN_GAMES };
         }
 
         const candidates = await getCandidates(userId);

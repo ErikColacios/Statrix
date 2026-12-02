@@ -1,5 +1,6 @@
 "use client"
 import React, { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Dialog } from 'radix-ui'
 import getMatchCandidates from '@/actions/getMatchCandidates'
@@ -18,6 +19,8 @@ export default function Match() {
     const [forcedSwipe, setForcedSwipe] = useState<'left' | 'right' | null>(null)
     const [match, setMatch] = useState<{ candidate: MatchCandidate, roomId: string } | null>(null)
     const [myAvatarUrl, setMyAvatarUrl] = useState<string>("/avatarImages/avatar_default.jpg")
+    // Set when the user has too few games in the library to use matchmaking
+    const [needsGames, setNeedsGames] = useState<{ myGamesCount: number, minGames: number } | null>(null)
 
     // Swipes not saved yet, and users already swiped in this visit (so they don't appear again)
     const pendingSwipes = useRef<Promise<void>[]>([])
@@ -30,6 +33,7 @@ export default function Match() {
 
         const response = await getMatchCandidates()
         setEnabled(response.enabled)
+        setNeedsGames(response.needsGames ? { myGamesCount: response.myGamesCount ?? 0, minGames: response.minGames ?? 0 } : null)
         setCandidates(response.candidates.filter(c => !swipedIds.current.has(String(c.user_id))))
         setIndex(0)
         setIsLoading(false)
@@ -164,6 +168,45 @@ export default function Match() {
                             className='relative mt-6 w-full flex items-center justify-center gap-2 h-12 px-5 rounded-xl font-semibold bg-linear-to-r from-green-500 to-lime-500 hover:from-green-500 hover:to-lime-600 shadow-lg shadow-green-900/40 transition duration-300'>
                             Enable matchmaking
                         </button>
+                    </div>
+                    : needsGames ?
+                    // Too few games in the library: the user must add games before searching players
+                    <div className='relative w-full flex flex-col items-center text-center p-6 sm:p-8 rounded-3xl border border-white/10 bg-zinc-900/80 shadow-2xl shadow-black/40 overflow-hidden animate-element-appear'>
+                        <div className='absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[radial-gradient(circle,rgba(34,197,94,0.25)_0%,rgba(34,197,94,0)_70%)] pointer-events-none' aria-hidden="true" />
+
+                        <span className='relative flex items-center justify-center w-16 h-16 rounded-2xl bg-white/5 border border-white/10 text-green-400'>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01" /><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.9 8.06A2 2 0 0 0 3.8 19c.75 0 1.43-.42 1.77-1.09L7 15h10l1.43 2.91A2 2 0 0 0 20.2 19a2 2 0 0 0 1.99-2.35l-.9-8.06A4 4 0 0 0 17.32 5z" /></svg>
+                        </span>
+                        <h2 className='relative mt-5 text-2xl font-bold'>Add some games first</h2>
+                        <p className='relative mt-2 text-sm text-zinc-400'>
+                            We find players by the games you have in common, so you need some games in your library.
+                            You can add them manually or import your Steam library.
+                        </p>
+
+                        {/* Progress: games in the library / minimum games */}
+                        <div className='relative mt-6 w-full'>
+                            <div className='flex justify-between text-xs text-zinc-400'>
+                                <span>Games in your library</span>
+                                <span className='font-semibold text-green-400'>{needsGames.myGamesCount} / {needsGames.minGames}</span>
+                            </div>
+                            <div className='mt-2 h-2 w-full rounded-full bg-white/10 overflow-hidden'>
+                                <div className='h-full rounded-full bg-linear-to-r from-green-500 to-lime-500 transition-all'
+                                    style={{ width: `${Math.min(100, (needsGames.myGamesCount / needsGames.minGames) * 100)}%` }} />
+                            </div>
+                        </div>
+
+                        <div className='relative mt-6 w-full flex flex-col sm:flex-row gap-3'>
+                            <Link href='/browseGames'
+                                className='flex-1 flex items-center justify-center gap-2 h-12 px-4 rounded-xl font-semibold bg-linear-to-r from-green-500 to-lime-500 hover:from-green-500 hover:to-lime-600 shadow-lg shadow-green-900/40 transition duration-300'>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+                                Browse games
+                            </Link>
+                            <Link href='/settings#connections'
+                                className='flex-1 flex items-center justify-center gap-2 h-12 px-4 rounded-xl border border-white/10 bg-white/5 font-semibold text-zinc-200 transition hover:text-white hover:bg-white/10'>
+                                <img src="/staticImages/icon_steam_gray.png" alt="" className="w-5 h-5" />
+                                Import from Steam
+                            </Link>
+                        </div>
                     </div>
                     : !hasCards ?
                         // No more candidates
