@@ -8,6 +8,7 @@ import Notifications from "./Notifications";
 import getNotificationCount from "../actions/getNotificationCount";
 import getSessionUser from "@/actions/getSessionUser";
 import LogGameButton from "./LogGameButton";
+import NavbarMatchButton from "./NavbarMatchButton";
 
 export default async function Navbar() {
 
@@ -48,6 +49,9 @@ export default async function Navbar() {
                 <div className="ml-auto flex items-center gap-1">
                     {user &&
                         <>
+                            <div className="md:hidden">
+                                <NavbarMatchButton />
+                            </div>
                             <div className="mr-1">
                                 <LogGameButton />
                             </div>

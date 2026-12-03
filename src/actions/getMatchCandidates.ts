@@ -1,7 +1,7 @@
 "use server";
 import { pool } from "@/util/postgres";
 import getSessionUser from "./getSessionUser";
-import { MatchCandidate, SharedGame } from "@/types/MatchCandidate";
+import { MatchCandidate, SharedGame, SharedGameHighlight } from "@/types/MatchCandidate";
 import { GameStatus } from "@/enums/GameStatus";
 
 /**
@@ -12,7 +12,7 @@ import { GameStatus } from "@/enums/GameStatus";
  * It's done in 4 small queries:
  *   1. The candidates (who to show and their affinity)
  *   2. The stats of their library (hours, number of games...)
- *   3. The games they have in common with the session user
+ *   3. The games they have in common with the session user (also used for the match story highlights)
  *   4. Their most played game
  * Then the results are joined in TypeScript.
  */
@@ -88,6 +88,7 @@ export default async function getMatchCandidates(): Promise<{
                     game_base_image: g.game_base_image,
                     favourite: g.favourite === true,
                 })),
+                ...getStoryHighlights(userSharedGames),
                 total_hours: Number(userStats?.total_hours ?? 0),
                 games_all: Number(userStats?.games_all ?? 0),
                 games_playing: Number(userStats?.games_playing ?? 0),
@@ -173,21 +174,45 @@ async function getLibraryStats(candidateIds: string[]): Promise<any[]> {
 }
 
 /**
- * 3. Games that each candidate has in common with the session user.
+ * 3. Games that each candidate has in common with the session user, with the favourite and hours of both users.
  * Ordered by candidate, and inside each candidate: favourites first, then the most played.
  */
 async function getSharedGames(candidateIds: string[], userId: string): Promise<any[]> {
     const { rows } = await pool.query(
-        `SELECT user_id, game_id, game_name, game_base_image, favourite
-         FROM user_videogame
-         WHERE user_id = ANY($1)
-           AND game_id IN (SELECT game_id FROM user_videogame WHERE user_id = $2)
-         ORDER BY user_id,
-                  CASE WHEN favourite = true THEN 0 ELSE 1 END,
-                  hours_played DESC NULLS LAST`,
+        `SELECT uv.user_id, uv.game_id, uv.game_name, uv.game_base_image, uv.favourite, uv.hours_played,
+                me.favourite AS my_favourite, me.hours_played AS my_hours_played
+         FROM user_videogame uv
+         INNER JOIN user_videogame me ON me.game_id = uv.game_id AND me.user_id = $2
+         WHERE uv.user_id = ANY($1)
+         ORDER BY uv.user_id,
+                  CASE WHEN uv.favourite = true THEN 0 ELSE 1 END,
+                  uv.hours_played DESC NULLS LAST`,
         [candidateIds, userId]
     );
     return rows;
+}
+
+/**
+ * Data of the match story from all the shared games of a candidate (not only the 5 of the card):
+ * a favourite of both users, the game with more hours between both, and the total hours of both in them.
+ */
+function getStoryHighlights(sharedGames: any[]): { favourite_in_common: SharedGameHighlight | null, top_shared_game: SharedGameHighlight | null, hours_together: number } {
+    const games: SharedGameHighlight[] = sharedGames.map(g => ({
+        game_id: g.game_id,
+        game_name: g.game_name,
+        game_base_image: g.game_base_image,
+        hours_together: Number(g.hours_played ?? 0) + Number(g.my_hours_played ?? 0),
+    }));
+
+    // The games come with the favourites first and then by hours, so the first favourite of both is a good one
+    const favouriteIndex = sharedGames.findIndex(g => g.favourite === true && g.my_favourite === true);
+    const topSharedGame = games.reduce<SharedGameHighlight | null>((top, g) => (!top || g.hours_together > top.hours_together ? g : top), null);
+
+    return {
+        favourite_in_common: favouriteIndex >= 0 ? games[favouriteIndex] : null,
+        top_shared_game: topSharedGame && topSharedGame.hours_together > 0 ? topSharedGame : null,
+        hours_together: Math.round(games.reduce((sum, g) => sum + g.hours_together, 0)),
+    };
 }
 
 /**

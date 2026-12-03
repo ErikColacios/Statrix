@@ -73,7 +73,8 @@ export default function NavbarMobileMenu({ user }: Props) {
                         </>
                     }
 
-                    {mainLinks.filter(link => user || !link.requiresSession).map(link => (
+                    {/* Match is not here: logged users have it in the bar, next to Log game (NavbarMatchButton) */}
+                    {mainLinks.filter(link => (user || !link.requiresSession) && link.href !== "/match").map(link => (
                         <Link key={link.href} href={link.href} className={`${linkClass(link.href)} ${link.isNew ? "text-green-400!" : ""}`}>
                             <span className={link.isNew ? "text-green-400" : "text-zinc-400"}>{link.icon}</span>
                             {link.label}

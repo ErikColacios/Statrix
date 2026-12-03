@@ -11,6 +11,17 @@ function formatNumber(n: number) {
     return Math.round(Number(n) || 0).toLocaleString("en-US")
 }
 
+// Witty title of the player from their library stats, shown over the most played game. null = no title
+function playerTitle(candidate: MatchCandidate): string | null {
+    const mostPlayed = candidate.most_played
+    if (candidate.total_hours >= 2000) return "Touched grass once. Didn't like it."
+    if (mostPlayed && mostPlayed.hours_played >= 150) return `Certified ${mostPlayed.game_name} enjoyer`
+    if (candidate.games_completed >= 50) return "Finishes what they start"
+    if (candidate.games_playing >= 5) return `Juggling ${candidate.games_playing} games at once`
+    if (candidate.games_all >= 200) return "Backlog? What backlog?"
+    return null
+}
+
 /**
  * Card of a match candidate, with the same bento design as the share card of the profile.
  * The top card can be dragged left (pass) or right (like).
@@ -55,6 +66,7 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
     const bannerUrl = candidate.user_banner ? `https://media.statrix.app/banners/${candidate.user_id}/${candidate.user_banner}` : "/bannerImages/banner_default.jpg"
     const mostPlayed = candidate.most_played
     const totalHours = formatNumber(candidate.total_hours)
+    const title = playerTitle(candidate)
 
     return (
         <motion.div style={{ x, rotate }} drag={isTop ? 'x' : false} dragMomentum={false} onDragEnd={handleDragEnd}
@@ -97,6 +109,10 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                         {mostPlayed?.game_base_image &&
                             <img src={mostPlayed.game_base_image} draggable={false} className='absolute inset-0 h-full w-full object-cover' alt={mostPlayed.game_name} />}
                         <div className='absolute inset-0 bg-gradient-to-b from-transparent from-25% via-black/70 via-60% to-black' />
+                        {title &&
+                            <p className='relative self-start max-w-[calc(100%-1rem)] m-2 px-2.5 py-1 rounded-full border border-green-500/40 bg-black/70 backdrop-blur text-[11px] font-semibold text-green-400 truncate'>
+                                {title}
+                            </p>}
                         <div className='relative mt-auto p-3'>
                             <p className='text-xs text-zinc-300'>Most played</p>
                             {mostPlayed
@@ -153,9 +169,6 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                 {/* Footer */}
                 <div className='shrink-0 flex items-center justify-between px-1'>
                     <img src="/logos/st2_white.png" draggable={false} className='h-4 w-auto object-contain' alt='Statrix' />
-                    <p className='text-[11px] text-zinc-400'>
-                        Play together on <span className='font-bold text-green-500'>statrix.app</span>
-                    </p>
                 </div>
             </div>
         </motion.div>

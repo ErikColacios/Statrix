@@ -47,6 +47,12 @@
   to { transform: rotate(360deg); }
 }
 
+/* Progress bar of each slide of the match story (MatchStory) */
+@keyframes story-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @keyframes marquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }

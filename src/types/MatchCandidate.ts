@@ -6,6 +6,14 @@ export type SharedGame = {
     favourite: boolean,
 }
 
+// A shared game highlighted in the match story, with the hours of both users in it
+export type SharedGameHighlight = {
+    game_id: number,
+    game_name: string,
+    game_base_image: string,
+    hours_together: number,
+}
+
 // User shown in the match page, ordered by affinity with the session user
 export type MatchCandidate = {
     user_id: string,
@@ -17,6 +25,10 @@ export type MatchCandidate = {
     common_games: number,
     affinity: number,
     shared_games: SharedGame[],
+    // Used by the match story (MatchStory)
+    favourite_in_common: SharedGameHighlight | null,  // A game that both users have as favourite
+    top_shared_game: SharedGameHighlight | null,      // The shared game with more hours between both users
+    hours_together: number,                           // Hours of both users in all their shared games
     // Stats of the whole library of the candidate
     total_hours: number,
     games_all: number,
