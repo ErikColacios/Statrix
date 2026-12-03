@@ -109,16 +109,17 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                         {mostPlayed?.game_base_image &&
                             <img src={mostPlayed.game_base_image} draggable={false} className='absolute inset-0 h-full w-full object-cover' alt={mostPlayed.game_name} />}
                         <div className='absolute inset-0 bg-gradient-to-b from-transparent from-25% via-black/70 via-60% to-black' />
+                        {/* Absolute, so it doesn't take space from the text below (on mobile the tile is short) */}
                         {title &&
-                            <p className='relative self-start max-w-[calc(100%-1rem)] m-2 px-2.5 py-1 rounded-full border border-green-500/40 bg-black/70 backdrop-blur text-[11px] font-semibold text-green-400 truncate'>
+                            <p className='absolute top-2 left-2 w-fit max-w-[calc(100%-1rem)] px-2 py-0.5 rounded-xl border border-green-500/40 bg-black/70 backdrop-blur text-[10px] sm:text-[11px] font-semibold leading-snug text-green-400 line-clamp-2'>
                                 {title}
                             </p>}
-                        <div className='relative mt-auto p-3'>
-                            <p className='text-xs text-zinc-300'>Most played</p>
+                        <div className='relative mt-auto p-2.5 sm:p-3'>
+                            <p className='text-[11px] sm:text-xs text-zinc-300'>Most played</p>
                             {mostPlayed
                                 ? <>
-                                    <p className='mt-0.5 text-base font-bold leading-tight line-clamp-2'>{mostPlayed.game_name}</p>
-                                    <p className='mt-0.5 text-xs text-green-500'>{formatNumber(mostPlayed.hours_played)} h played</p>
+                                    <p className='mt-0.5 text-sm sm:text-base font-bold leading-tight line-clamp-2'>{mostPlayed.game_name}</p>
+                                    <p className='mt-0.5 text-[11px] sm:text-xs text-green-500'>{formatNumber(mostPlayed.hours_played)} h played</p>
                                 </>
                                 : <p className='mt-0.5 text-sm text-zinc-400'>No played games yet</p>}
                         </div>
