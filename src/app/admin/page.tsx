@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import requireRole from "@/util/requireRole";
 import { UserRole } from "@/enums/UserRole";
 import getAdminStats from "@/actions/getAdminStats";
+import AdminResetSwipesButton from "@/components/AdminResetSwipesButton";
 
 export const metadata: Metadata = {
     title: "Admin - Statrix",
@@ -54,6 +55,11 @@ export default async function AdminDashboard() {
                         </div>
                     </>
                 }
+
+                <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-500">Tools</h2>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <AdminResetSwipesButton />
+                </div>
             </div>
         </section>
     );
