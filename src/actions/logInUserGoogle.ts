@@ -50,7 +50,8 @@ export async function logInUserGoogle(userGoogleId:string, email:string, emailVe
             return { userId: existingUser.user_id, userName: existingUser.user_name, isNewUser: isNewUser }
         }
 
-        // 3. A new user: we create it with a temporary user name, that the user chooses in /newUser
+        // 3. A new user: we create it with a temporary user name, that the user chooses in /newUser.
+        // The email is marked as verified if Google has already verified it, so we don't send our own verification email
         isNewUser = true;
         const userId = uuid();
         const userName:string = 'User'+userGoogleId;
@@ -59,10 +60,10 @@ export async function logInUserGoogle(userGoogleId:string, email:string, emailVe
 
         await pool.query(
         `INSERT INTO users (
-            user_id, user_name, user_email, user_bio, user_location, user_google_id
+            user_id, user_name, user_email, user_bio, user_location, user_google_id, user_email_verified
         )
-        VALUES ($1, $2, $3, $4, $5, $6)`,
-        [userId, userName, userEmail, userBio, userLocation, userGoogleId]
+        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [userId, userName, userEmail, userBio, userLocation, userGoogleId, emailVerified === true]
         );
 
         return { userId, userName, isNewUser }

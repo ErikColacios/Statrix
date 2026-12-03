@@ -41,8 +41,20 @@ describe('logInUserGoogle', () => {
         const [insertSql, insertParams] = mockQuery.mock.calls[2]
         expect(insertSql).toContain('INSERT INTO users')
         expect(insertParams).toEqual([
-            'fake-user-id', 'Usergoogle-123', 'erik@gmail.com', 'Welcome to my profile!', 'No mans land', 'google-123',
+            'fake-user-id', 'Usergoogle-123', 'erik@gmail.com', 'Welcome to my profile!', 'No mans land', 'google-123', true,
         ])
+    })
+
+    it('creates a new user with the email not verified if Google does not verify it', async () => {
+        mockQuery
+            .mockResolvedValueOnce({ rows: [] }) // SELECT by Google id
+            .mockResolvedValueOnce({ rows: [] }) // SELECT by email
+            .mockResolvedValueOnce({})           // INSERT
+
+        await logInUserGoogle('google-123', 'erik@gmail.com', false)
+
+        const insertParams = mockQuery.mock.calls[2][1]
+        expect(insertParams[6]).toBe(false)
     })
 
     it('links the Google account to an existing account with the same verified email', async () => {
