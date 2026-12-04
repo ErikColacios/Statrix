@@ -34,6 +34,8 @@ export type MatchCandidate = {
     games_all: number,
     games_playing: number,
     games_completed: number,
+    total_reviews: number,
+    total_lists: number,
     most_played: {
         game_id: number,
         game_name: string,

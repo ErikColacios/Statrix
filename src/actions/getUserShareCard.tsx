@@ -8,7 +8,7 @@ import getSessionUser from "@/actions/getSessionUser";
 import getUserInfo from "@/actions/getUserInfo";
 import getUserGameStats from "@/actions/getUserGameStats";
 import { getUserTotalHoursPlayed } from "@/actions/getUserTotalHoursPlayed";
-import { getUserTotalReviews } from "@/actions/getUserTotalReviews";import { formatNumber, imageToDataUri, loadFonts, localImageToDataUri, toCoverUrl } from "@/util/shareImage";
+import { getUserTotalReviews } from "@/actions/getUserTotalReviews";import { fitNumberFontSize, formatNumber, imageToDataUri, loadFonts, localImageToDataUri, toCoverUrl } from "@/util/shareImage";
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
@@ -25,18 +25,6 @@ const GREEN = "#22c55e";
 const STATS_COLUMN_WIDTH = INNER_WIDTH - MOST_PLAYED_WIDTH - GAP; // 320
 const TILE_PADDING_X = 32;
 
-/**
- * Font size so the number fits in one line inside the tile (big numbers like 12,345 hours were cut by the border).
- * Satori can't measure the text, so we estimate it: in Inter bold a digit is ~0.62 of the font size and a comma ~0.3
- */
-function numberFontSize(text: string, tileWidth: number): number {
-    const available = tileWidth - TILE_PADDING_X * 2 - 4; // 4 = borders
-    const digits = text.replace(/,/g, "").length;
-    const commas = text.length - digits;
-    const textWidth = digits * 0.62 + commas * 0.3;
-    return Math.min(80, Math.floor(available / textWidth));
-}
-
 /** Tile with a label and a big number, with a coloured glow in the top right corner */
 function StatTile({ label, value, color, glow, width }: { label: string, value: number, color: string, glow: string, width: number }) {
     const text = formatNumber(value);
@@ -45,7 +33,7 @@ function StatTile({ label, value, color, glow, width }: { label: string, value: 
             <div style={{ position: "absolute", top: -90, right: -90, width: 240, height: 240, display: "flex", backgroundImage: `radial-gradient(circle, ${glow} 0%, rgba(0,0,0,0) 70%)` }} />
             <div style={{ fontSize: 28, color: "#a1a1aa" }}>{label}</div>
             {/* Fixed line height of 80, so the tiles have the same height even if the font is smaller */}
-            <div style={{ display: "flex", alignItems: "flex-end", height: 80, marginTop: 12, fontSize: numberFontSize(text, width), fontWeight: 700, lineHeight: 1, color }}>{text}</div>
+            <div style={{ display: "flex", alignItems: "flex-end", height: 80, marginTop: 12, fontSize: fitNumberFontSize(text, width - TILE_PADDING_X * 2 - 4, 80), fontWeight: 700, lineHeight: 1, color }}>{text}</div>
         </div>
     );
 }

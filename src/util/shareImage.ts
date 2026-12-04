@@ -51,3 +51,17 @@ export function toCoverUrl(url: string) {
 export function formatNumber(n: number) {
     return Math.round(n).toLocaleString("en-US");
 }
+
+/**
+ * Font size so a number (like "12,345") fits in one line in the given width, never bigger than maxSize.
+ * Satori can't measure the text, so we estimate it: in Inter bold a digit is ~0.62 of the font size and a comma ~0.3
+ * @param text The formatted number
+ * @param availableWidth Width for the text, in pixels (without paddings and borders)
+ * @param maxSize Font size used when the number fits
+ */
+export function fitNumberFontSize(text: string, availableWidth: number, maxSize: number): number {
+    const digits = text.replace(/,/g, "").length;
+    const commas = text.length - digits;
+    const textWidth = digits * 0.62 + commas * 0.3;
+    return Math.min(maxSize, Math.floor(availableWidth / textWidth));
+}

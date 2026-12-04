@@ -7,7 +7,8 @@ import getUserInfo from "@/actions/getUserInfo"
 import getUserGameStats from "@/actions/getUserGameStats"
 import { getUserFavouriteGames } from "@/actions/getUserFavouriteGames"
 import { getUserTotalHoursPlayed } from "@/actions/getUserTotalHoursPlayed"
-import { formatNumber, imageToDataUri, loadFonts, localImageToDataUri, toCoverUrl } from "@/util/shareImage"
+import { getUserTotalReviews } from "@/actions/getUserTotalReviews"
+import { fitNumberFontSize, formatNumber, imageToDataUri, loadFonts, localImageToDataUri, toCoverUrl } from "@/util/shareImage"
 
 // og:image of /profile/[userName]: banner, avatar, stats and favourite games of the user.
 // It depends on the user, so it's generated on each request (social networks cache it on their side).
@@ -19,6 +20,10 @@ const WIDTH = size.width
 const HEIGHT = size.height
 const GREEN = "#22c55e"
 const AVATAR_SIZE = 150
+const LEFT_PADDING = 72
+const CONTENT_WIDTH = 680 - LEFT_PADDING // 608, width of the user info column
+const STAT_BOX_WIDTH = (CONTENT_WIDTH - 16 * 2) / 3 // 3 boxes with a gap of 16
+const NUMBER_COLUMN_WIDTH = CONTENT_WIDTH / 3
 
 function toPng(svg: string) {
     return sharp(Buffer.from(svg)).png().toBuffer()
@@ -50,10 +55,11 @@ export default async function ProfileOpengraphImage({ params }: { params: { user
     }
 
     const user = userInfo[0]
-    const [stats, totalHours, favouriteGames] = await Promise.all([
+    const [stats, totalHours, favouriteGames, totalReviews] = await Promise.all([
         getUserGameStats(params.userName),
         getUserTotalHoursPlayed(params.userName),
         getUserFavouriteGames(params.userName),
+        getUserTotalReviews(params.userName),
     ])
 
     // Favourite games, or the most played ones if the user has no favourites
@@ -74,10 +80,16 @@ export default async function ProfileOpengraphImage({ params }: { params: { user
     const validCovers = covers.filter((cover): cover is string => cover !== null)
 
     const bio: string = user.user_bio ? (user.user_bio.length > 110 ? `${user.user_bio.slice(0, 107).trim()}...` : user.user_bio) : ""
+    // Same as the share card: game stats in boxes, and reviews, lists and hours in one smaller tile
     const statBoxes = [
-        { label: "Games", value: stats.gamesAll },
-        { label: "Completed", value: stats.gamesCompleted },
-        { label: "Hours played", value: totalHours ? Number(totalHours) : 0 },
+        { label: "All games", value: stats.gamesAll, color: "#fff" },
+        { label: "Playing", value: stats.gamesPlaying, color: "#60a5fa" },
+        { label: "Completed", value: stats.gamesCompleted, color: "#4ade80" },
+    ]
+    const numbers = [
+        { label: "Reviews", value: Number(totalReviews) || 0, color: "#fff" },
+        { label: "Lists", value: Number(user.user_lists) || 0, color: "#fff" },
+        { label: "Hours played", value: Number(totalHours) || 0, color: GREEN },
     ]
     const coverTilt = [-8, -3, 3, 8]
     const coverOffsetY = [26, -8, 4, 34]
@@ -90,7 +102,7 @@ export default async function ProfileOpengraphImage({ params }: { params: { user
             <div style={{ position: "absolute", top: 0, left: 0, width: WIDTH, height: HEIGHT, display: "flex", backgroundImage: "radial-gradient(circle at 80% 60%, rgba(34,197,94,0.22), transparent 45%)" }} />
 
             {/* User info */}
-            <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 0 0 72px", width: 680 }}>
+            <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: `0 0 0 ${LEFT_PADDING}px`, width: LEFT_PADDING + CONTENT_WIDTH }}>
                 <div style={{ display: "flex", alignItems: "center" }}>
                     <img src={avatarSrc} width={AVATAR_SIZE} height={AVATAR_SIZE} alt="" style={{ borderRadius: 9999, border: `5px solid ${GREEN}`, boxShadow: "0 20px 50px rgba(0,0,0,0.6)", objectFit: "cover" }} />
                     <div style={{ display: "flex", flexDirection: "column", marginLeft: 32 }}>
@@ -99,19 +111,29 @@ export default async function ProfileOpengraphImage({ params }: { params: { user
                     </div>
                 </div>
 
-                {bio && <div style={{ display: "flex", marginTop: 32, fontSize: 26, fontWeight: 600, color: "#c4c5ca", lineHeight: 1.4 }}>{bio}</div>}
+                {bio && <div style={{ display: "flex", marginTop: 28, fontSize: 26, fontWeight: 600, color: "#c4c5ca", lineHeight: 1.4 }}>{bio}</div>}
 
-                {/* Stats */}
-                <div style={{ display: "flex", marginTop: bio ? 32 : 44, gap: 16 }}>
+                {/* Game stats. The font gets smaller with big numbers, so they are never cut by the border */}
+                <div style={{ display: "flex", marginTop: bio ? 28 : 40, gap: 16 }}>
                     {statBoxes.map((box) => (
-                        <div key={box.label} style={{ display: "flex", flexDirection: "column", padding: "18px 24px", borderRadius: 20, border: "2px solid rgba(255,255,255,0.12)", backgroundColor: "rgba(17,18,20,0.75)", minWidth: 150 }}>
-                            <div style={{ display: "flex", fontSize: 44, fontWeight: 700, lineHeight: 1 }}>{formatNumber(box.value)}</div>
-                            <div style={{ display: "flex", marginTop: 8, fontSize: 20, fontWeight: 600, color: "#95979e" }}>{box.label}</div>
+                        <div key={box.label} style={{ flex: 1, display: "flex", flexDirection: "column", padding: "18px 24px", borderRadius: 20, border: "2px solid rgba(255,255,255,0.12)", backgroundColor: "rgba(17,18,20,0.75)" }}>
+                            <div style={{ display: "flex", fontSize: 20, fontWeight: 600, color: "#95979e" }}>{box.label}</div>
+                            <div style={{ display: "flex", alignItems: "flex-end", height: 44, marginTop: 8, fontSize: fitNumberFontSize(formatNumber(box.value), STAT_BOX_WIDTH - 52, 44), fontWeight: 700, lineHeight: 1, color: box.color }}>{formatNumber(box.value)}</div>
                         </div>
                     ))}
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", marginTop: 40 }}>
+                {/* Reviews, lists and hours played: one tile with 3 columns and smaller numbers (like the profile page) */}
+                <div style={{ display: "flex", marginTop: 14, padding: "14px 0", borderRadius: 20, border: "2px solid rgba(255,255,255,0.12)", backgroundColor: "rgba(17,18,20,0.75)" }}>
+                    {numbers.map((item, i) => (
+                        <div key={item.label} style={{ flex: 1, display: "flex", flexDirection: "column", padding: "0 24px", borderLeft: i > 0 ? "2px solid rgba(255,255,255,0.12)" : "none" }}>
+                            <div style={{ display: "flex", fontSize: 18, fontWeight: 600, color: "#95979e" }}>{item.label}</div>
+                            <div style={{ display: "flex", alignItems: "flex-end", height: 30, marginTop: 6, fontSize: fitNumberFontSize(formatNumber(item.value), NUMBER_COLUMN_WIDTH - 50, 30), fontWeight: 700, lineHeight: 1, color: item.color }}>{formatNumber(item.value)}</div>
+                        </div>
+                    ))}
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", marginTop: 32 }}>
                     <img src={logo} width={130} height={31} alt="" />
                     <div style={{ display: "flex", marginLeft: 16, fontSize: 20, fontWeight: 600, color: "#95979e" }}>{`statrix.app/profile/${user.user_name}`}</div>
                 </div>

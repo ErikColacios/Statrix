@@ -93,6 +93,8 @@ export default async function getMatchCandidates(): Promise<{
                 games_all: Number(userStats?.games_all ?? 0),
                 games_playing: Number(userStats?.games_playing ?? 0),
                 games_completed: Number(userStats?.games_completed ?? 0),
+                total_reviews: Number(candidate.total_reviews ?? 0),
+                total_lists: Number(candidate.user_lists ?? 0),
                 most_played: mostPlayed ? {
                     game_id: mostPlayed.game_id,
                     game_name: mostPlayed.game_name,
@@ -138,7 +140,9 @@ async function getCandidates(userId: string): Promise<any[]> {
 
          -- Each row of the join is a game that the other user has and the session user too.
          -- Grouping by user we count those games and calculate the affinity
-         SELECT u.user_id, u.user_name, u.user_avatar, u.user_banner, u.user_bio, u.user_location,
+         SELECT u.user_id, u.user_name, u.user_avatar, u.user_banner, u.user_bio, u.user_location, u.user_lists,
+                -- Number of reviews of the user (a subquery, so it doesn't change the rows of the join)
+                (SELECT COUNT(*) FROM reviews rev WHERE rev.user_id = u.user_id) AS total_reviews,
                 COUNT(*) AS common_games,
                 SUM(CASE WHEN uv.favourite = true AND mg.favourite = true THEN 3 ELSE 1 END) AS affinity
          FROM users u

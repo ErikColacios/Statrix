@@ -103,9 +103,26 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                     </div>
                 </div>
 
-                {/* Most played game (cover) + hours played */}
+                {/* Game stats (left) + most played game (right) */}
                 <div className='flex-1 min-h-0 flex gap-2'>
-                    <div className='relative w-3/5 flex flex-col rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/70'>
+                    <div className='w-2/5 min-h-0 flex flex-col gap-2'>
+                        {[
+                            { label: "All games", value: candidate.games_all, color: "text-white", glow: "bg-[radial-gradient(circle,rgba(255,255,255,0.12)_0%,rgba(0,0,0,0)_70%)]" },
+                            { label: "Playing", value: candidate.games_playing, color: "text-blue-400", glow: "bg-[radial-gradient(circle,rgba(59,130,246,0.3)_0%,rgba(0,0,0,0)_70%)]" },
+                            { label: "Completed", value: candidate.games_completed, color: "text-green-400", glow: "bg-[radial-gradient(circle,rgba(34,197,94,0.3)_0%,rgba(0,0,0,0)_70%)]" },
+                        ].map(box => {
+                            const value = formatNumber(box.value)
+                            return (
+                                <div key={box.label} className='relative flex-1 min-h-0 flex flex-col justify-center px-3 py-1.5 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/70'>
+                                    <div className={`absolute -top-8 -right-8 w-20 h-20 rounded-full ${box.glow}`} />
+                                    <p className='relative text-[11px] text-zinc-400'>{box.label}</p>
+                                    <p className={`relative mt-0.5 font-bold leading-none ${box.color} ${value.length > 5 ? 'text-xl' : 'text-2xl'}`}>{value}</p>
+                                </div>
+                            )
+                        })}
+                    </div>
+
+                    <div className='relative flex-1 flex flex-col rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/70'>
                         {mostPlayed?.game_base_image &&
                             <img src={mostPlayed.game_base_image} draggable={false} className='absolute inset-0 h-full w-full object-cover' alt={mostPlayed.game_name} />}
                         <div className='absolute inset-0 bg-gradient-to-b from-transparent from-25% via-black/70 via-60% to-black' />
@@ -124,25 +141,18 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                                 : <p className='mt-0.5 text-sm text-zinc-400'>No played games yet</p>}
                         </div>
                     </div>
-
-                    <div className='relative flex-1 flex flex-col justify-between p-3 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/70'>
-                        <div className='absolute -top-12 -right-12 w-36 h-36 rounded-full bg-[radial-gradient(circle,rgba(34,197,94,0.35)_0%,rgba(34,197,94,0)_70%)]' />
-                        <p className='relative text-xs text-zinc-400'>Hours played</p>
-                        <p className={`relative font-bold leading-none text-green-500 ${totalHours.length > 5 ? 'text-2xl' : 'text-4xl'}`}>{totalHours}</p>
-                    </div>
                 </div>
 
-                {/* Game stats */}
-                <div className='shrink-0 flex gap-2'>
+                {/* Reviews, lists and hours played: one tile with 3 columns and small numbers (like the profile page) */}
+                <div className='shrink-0 grid grid-cols-3 divide-x divide-white/10 py-2 rounded-2xl border border-white/10 bg-zinc-900/70'>
                     {[
-                        { label: "All games", value: candidate.games_all, color: "text-white", glow: "bg-[radial-gradient(circle,rgba(255,255,255,0.12)_0%,rgba(0,0,0,0)_70%)]" },
-                        { label: "Playing", value: candidate.games_playing, color: "text-blue-400", glow: "bg-[radial-gradient(circle,rgba(59,130,246,0.3)_0%,rgba(0,0,0,0)_70%)]" },
-                        { label: "Completed", value: candidate.games_completed, color: "text-green-400", glow: "bg-[radial-gradient(circle,rgba(34,197,94,0.3)_0%,rgba(0,0,0,0)_70%)]" },
-                    ].map(box => (
-                        <div key={box.label} className='relative flex-1 flex flex-col px-3 py-2 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/70'>
-                            <div className={`absolute -top-8 -right-8 w-20 h-20 rounded-full ${box.glow}`} />
-                            <p className='relative text-[11px] text-zinc-400'>{box.label}</p>
-                            <p className={`relative mt-0.5 text-2xl font-bold leading-none ${box.color}`}>{formatNumber(box.value)}</p>
+                        { label: "Reviews", value: formatNumber(candidate.total_reviews), color: "text-white" },
+                        { label: "Lists", value: formatNumber(candidate.total_lists), color: "text-white" },
+                        { label: "Hours played", value: totalHours, color: "text-green-500" },
+                    ].map(item => (
+                        <div key={item.label} className='min-w-0 px-3'>
+                            <p className='text-[11px] text-zinc-400 truncate'>{item.label}</p>
+                            <p className={`mt-0.5 text-base font-bold leading-tight ${item.color}`}>{item.value}</p>
                         </div>
                     ))}
                 </div>
