@@ -8,6 +8,8 @@ import getSessionUser from "@/actions/getSessionUser";
 import getUserInfo from "@/actions/getUserInfo";
 import getUserGameStats from "@/actions/getUserGameStats";
 import { getUserTotalHoursPlayed } from "@/actions/getUserTotalHoursPlayed";
+import { getUserTotalReviews } from "@/actions/getUserTotalReviews";
+import getUserTotalLists from "@/actions/getUserTotalLists";
 import { formatNumber, imageToDataUri, loadFonts, localImageToDataUri, toCoverUrl } from "@/util/shareImage";
 
 const WIDTH = 1080;
@@ -22,6 +24,34 @@ const MOST_PLAYED_HEIGHT = 620;
 const COVER_WIDTH = 166;
 const COVER_HEIGHT = 222;
 const GREEN = "#22c55e";
+const STATS_COLUMN_WIDTH = INNER_WIDTH - MOST_PLAYED_WIDTH - GAP; // 320
+const BOTTOM_TILE_WIDTH = (INNER_WIDTH - GAP * 2) / 3; // 304
+const TILE_PADDING_X = 32;
+
+/**
+ * Font size so the number fits in one line inside the tile (big numbers like 12,345 hours were cut by the border).
+ * Satori can't measure the text, so we estimate it: in Inter bold a digit is ~0.62 of the font size and a comma ~0.3
+ */
+function numberFontSize(text: string, tileWidth: number): number {
+    const available = tileWidth - TILE_PADDING_X * 2 - 4; // 4 = borders
+    const digits = text.replace(/,/g, "").length;
+    const commas = text.length - digits;
+    const textWidth = digits * 0.62 + commas * 0.3;
+    return Math.min(80, Math.floor(available / textWidth));
+}
+
+/** Tile with a label and a big number, with a coloured glow in the top right corner */
+function StatTile({ label, value, color, glow, width }: { label: string, value: number, color: string, glow: string, width: number }) {
+    const text = formatNumber(value);
+    return (
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", padding: `30px ${TILE_PADDING_X}px`, borderRadius: 40, overflow: "hidden", border: "2px solid rgba(255,255,255,0.1)", backgroundColor: "rgba(24,24,27,0.7)" }}>
+            <div style={{ position: "absolute", top: -90, right: -90, width: 240, height: 240, display: "flex", backgroundImage: `radial-gradient(circle, ${glow} 0%, rgba(0,0,0,0) 70%)` }} />
+            <div style={{ fontSize: 28, color: "#a1a1aa" }}>{label}</div>
+            {/* Fixed line height of 80, so the tiles have the same height even if the font is smaller */}
+            <div style={{ display: "flex", alignItems: "flex-end", height: 80, marginTop: 12, fontSize: numberFontSize(text, width), fontWeight: 700, lineHeight: 1, color }}>{text}</div>
+        </div>
+    );
+}
 
 /**
  * Generates the shareable stats card (1080x1920 JPEG, stories format) of the logged user.
@@ -42,9 +72,11 @@ export default async function getUserShareCard(): Promise<{ success: boolean, me
         }
         const user = userInfo[0];
 
-        const [stats, totalHours] = await Promise.all([
+        const [stats, totalHours, totalReviews, totalLists] = await Promise.all([
             getUserGameStats(userName),
             getUserTotalHoursPlayed(userName),
+            getUserTotalReviews(userName),
+            getUserTotalLists(userName),
         ]);
         const mostPlayed = stats.topGames[0];
         // Favourite games, or the most played ones if the user has no favourites
@@ -97,8 +129,18 @@ export default async function getUserShareCard(): Promise<{ success: boolean, me
                             </div>
                         </div>
 
-                        {/* Most played game (cover) + hours played */}
+                        {/* Game stats (left) + most played game (right) */}
                         <div style={{ display: "flex", height: MOST_PLAYED_HEIGHT, gap: GAP }}>
+                            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: GAP }}>
+                                {[
+                                    { label: "All games", value: stats.gamesAll, color: "#fff", glow: "rgba(255,255,255,0.12)" },
+                                    { label: "Playing", value: stats.gamesPlaying, color: "#60a5fa", glow: "rgba(59,130,246,0.3)" },
+                                    { label: "Completed", value: stats.gamesCompleted, color: "#4ade80", glow: "rgba(34,197,94,0.3)" },
+                                ].map((box) => (
+                                    <StatTile key={box.label} {...box} width={STATS_COLUMN_WIDTH} />
+                                ))}
+                            </div>
+
                             <div style={{ width: MOST_PLAYED_WIDTH, display: "flex", position: "relative", borderRadius: 40, overflow: "hidden", border: "2px solid rgba(255,255,255,0.1)", backgroundColor: "rgba(24,24,27,0.7)" }}>
                                 {/* The tile has a 2px border, so the image and the gradient are 4px smaller */}
                                 {mostPlayedCover && <img alt="" src={mostPlayedCover} width={MOST_PLAYED_WIDTH - 4} height={MOST_PLAYED_HEIGHT - 4} style={{ position: "absolute", top: 0, left: 0, borderRadius: 38, objectFit: "cover" }} />}
@@ -113,28 +155,16 @@ export default async function getUserShareCard(): Promise<{ success: boolean, me
                                         : <div style={{ marginTop: 8, fontSize: 32, color: "#a1a1aa" }}>No played games yet</div>}
                                 </div>
                             </div>
-
-                            <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", padding: 36, borderRadius: 40, overflow: "hidden", border: "2px solid rgba(255,255,255,0.1)", backgroundColor: "rgba(24,24,27,0.7)" }}>
-                                <div style={{ position: "absolute", top: -120, right: -120, width: 360, height: 360, display: "flex", backgroundImage: "radial-gradient(circle, rgba(34,197,94,0.35) 0%, rgba(34,197,94,0) 70%)" }} />
-                                <div style={{ fontSize: 28, color: "#a1a1aa" }}>Hours played</div>
-                                <div style={{ display: "flex", flexDirection: "column" }}>
-                                    <div style={{ fontSize: formatNumber(Number(totalHours) || 0).length > 5 ? 80 : 104, fontWeight: 700, lineHeight: 1, color: GREEN }}>{formatNumber(Number(totalHours) || 0)}</div>
-                                </div>
-                            </div>
                         </div>
 
-                        {/* Game stats */}
+                        {/* Reviews, lists and hours played */}
                         <div style={{ display: "flex", gap: GAP }}>
                             {[
-                                { label: "All games", value: stats.gamesAll, color: "#fff", glow: "rgba(255,255,255,0.12)" },
-                                { label: "Playing", value: stats.gamesPlaying, color: "#60a5fa", glow: "rgba(59,130,246,0.3)" },
-                                { label: "Completed", value: stats.gamesCompleted, color: "#4ade80", glow: "rgba(34,197,94,0.3)" },
+                                { label: "Reviews", value: totalReviews, color: "#fbbf24", glow: "rgba(245,158,11,0.3)" },
+                                { label: "Lists", value: totalLists, color: "#c084fc", glow: "rgba(168,85,247,0.3)" },
+                                { label: "Hours played", value: Number(totalHours) || 0, color: GREEN, glow: "rgba(34,197,94,0.35)" },
                             ].map((box) => (
-                                <div key={box.label} style={{ flex: 1, display: "flex", flexDirection: "column", position: "relative", padding: "30px 32px", borderRadius: 40, overflow: "hidden", border: "2px solid rgba(255,255,255,0.1)", backgroundColor: "rgba(24,24,27,0.7)" }}>
-                                    <div style={{ position: "absolute", top: -90, right: -90, width: 240, height: 240, display: "flex", backgroundImage: `radial-gradient(circle, ${box.glow} 0%, rgba(0,0,0,0) 70%)` }} />
-                                    <div style={{ fontSize: 28, color: "#a1a1aa" }}>{box.label}</div>
-                                    <div style={{ marginTop: 12, fontSize: 80, fontWeight: 700, lineHeight: 1, color: box.color }}>{formatNumber(box.value)}</div>
-                                </div>
+                                <StatTile key={box.label} {...box} width={BOTTOM_TILE_WIDTH} />
                             ))}
                         </div>
 

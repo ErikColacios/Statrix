@@ -1,7 +1,8 @@
 'use server'
 import { pool } from '@/util/postgres'
 import getSessionUser from './getSessionUser'
-import { PutObjectCommand, DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
+import getR2 from '@/util/getR2'
 import sharp from "sharp"
 import { randomUUID } from 'crypto'
 
@@ -55,25 +56,8 @@ export default async function updateUserBanner(formData: FormData) {
         .webp({ quality: 80 })
         .toBuffer();
 
-    // Check bucket name
-    const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME!
-
-    if (!R2_BUCKET_NAME) {
-        throw new Error('No R2 bucket name configured')
-    }
-
-    // Initialize S3 Client
-    const s3 = new S3Client({
-        region: 'auto',
-        endpoint: `https://${process.env.R2_ACCOUNT_ID}.eu.r2.cloudflarestorage.com`,
-        forcePathStyle: true,
-        credentials: {
-            accessKeyId: process.env.R2_ACCESS_KEY!,
-            secretAccessKey: process.env.R2_SECRET_KEY!,
-        },
-        requestChecksumCalculation: 'WHEN_REQUIRED',
-        maxAttempts: 2,
-    })
+    // S3 client connected to Cloudflare R2
+    const { s3, bucket: R2_BUCKET_NAME } = getR2()
 
     try {
         const res = await pool.query(`SELECT user_banner FROM users WHERE user_id = $1`, [userId])
