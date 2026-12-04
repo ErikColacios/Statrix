@@ -8,9 +8,7 @@ import getSessionUser from "@/actions/getSessionUser";
 import getUserInfo from "@/actions/getUserInfo";
 import getUserGameStats from "@/actions/getUserGameStats";
 import { getUserTotalHoursPlayed } from "@/actions/getUserTotalHoursPlayed";
-import { getUserTotalReviews } from "@/actions/getUserTotalReviews";
-import getUserTotalLists from "@/actions/getUserTotalLists";
-import { formatNumber, imageToDataUri, loadFonts, localImageToDataUri, toCoverUrl } from "@/util/shareImage";
+import { getUserTotalReviews } from "@/actions/getUserTotalReviews";import { formatNumber, imageToDataUri, loadFonts, localImageToDataUri, toCoverUrl } from "@/util/shareImage";
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
@@ -25,7 +23,6 @@ const COVER_WIDTH = 166;
 const COVER_HEIGHT = 222;
 const GREEN = "#22c55e";
 const STATS_COLUMN_WIDTH = INNER_WIDTH - MOST_PLAYED_WIDTH - GAP; // 320
-const BOTTOM_TILE_WIDTH = (INNER_WIDTH - GAP * 2) / 3; // 304
 const TILE_PADDING_X = 32;
 
 /**
@@ -72,11 +69,10 @@ export default async function getUserShareCard(): Promise<{ success: boolean, me
         }
         const user = userInfo[0];
 
-        const [stats, totalHours, totalReviews, totalLists] = await Promise.all([
+        const [stats, totalHours, totalReviews] = await Promise.all([
             getUserGameStats(userName),
             getUserTotalHoursPlayed(userName),
             getUserTotalReviews(userName),
-            getUserTotalLists(userName),
         ]);
         const mostPlayed = stats.topGames[0];
         // Favourite games, or the most played ones if the user has no favourites
@@ -157,14 +153,17 @@ export default async function getUserShareCard(): Promise<{ success: boolean, me
                             </div>
                         </div>
 
-                        {/* Reviews, lists and hours played */}
-                        <div style={{ display: "flex", gap: GAP }}>
+                        {/* Reviews, lists and hours played: one tile with 3 columns and smaller numbers (like the numbers of the profile page) */}
+                        <div style={{ display: "flex", padding: "28px 0", borderRadius: 40, border: "2px solid rgba(255,255,255,0.1)", backgroundColor: "rgba(24,24,27,0.7)" }}>
                             {[
-                                { label: "Reviews", value: totalReviews, color: "#fbbf24", glow: "rgba(245,158,11,0.3)" },
-                                { label: "Lists", value: totalLists, color: "#c084fc", glow: "rgba(168,85,247,0.3)" },
-                                { label: "Hours played", value: Number(totalHours) || 0, color: GREEN, glow: "rgba(34,197,94,0.35)" },
-                            ].map((box) => (
-                                <StatTile key={box.label} {...box} width={BOTTOM_TILE_WIDTH} />
+                                { label: "Reviews", value: Number(totalReviews) || 0, color: "#fff" },
+                                { label: "Lists", value: Number(user.user_lists) || 0, color: "#fff" },
+                                { label: "Hours played", value: Number(totalHours) || 0, color: GREEN },
+                            ].map((item, i) => (
+                                <div key={item.label} style={{ flex: 1, display: "flex", flexDirection: "column", padding: "0 32px", borderLeft: i > 0 ? "2px solid rgba(255,255,255,0.1)" : "none" }}>
+                                    <div style={{ fontSize: 28, color: "#a1a1aa" }}>{item.label}</div>
+                                    <div style={{ marginTop: 8, fontSize: 48, fontWeight: 700, lineHeight: 1, color: item.color }}>{formatNumber(item.value)}</div>
+                                </div>
                             ))}
                         </div>
 
