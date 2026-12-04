@@ -12,6 +12,10 @@ import SettingsModals from '@/components/SettingsModals'
 import getSessionUser from '@/actions/getSessionUser'
 import updateUserAvatar from '@/actions/updateUserAvatar'
 import updateUserBanner from '@/actions/updateUserBanner'
+import compressImage from '@/util/compressImage'
+
+// Max size of the image selected by the user, before compressing it (phone photos are usually 5-15 MB)
+const MAX_ORIGINAL_SIZE = 30 * 1024 * 1024
 
 export default function Settings() {
     const router = useRouter()
@@ -24,6 +28,9 @@ export default function Settings() {
     const [selectedBanner, setSelectedBanner] = useState<File>()
     const [bannerUrl, setBannerUrl] = useState<string>("")
     const [matchmakingEnabled, setMatchmakingEnabled] = useState<boolean>(false)
+    // Compressed images that are uploaded when saving (refs, so the save function always sees the last ones)
+    const compressedAvatar = useRef<File | null>(null)
+    const compressedBanner = useRef<File | null>(null)
 
     // Toast notification state
     const [open, setOpen] = useState(false)
@@ -60,41 +67,48 @@ export default function Settings() {
         router.push('/api/steam/login')
     }
 
-    // Check that the image is jpeg, png or webp
-    function validateImage(file: File | undefined) {
-        if (!file) return false
-        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size >= 2000000) {
-            console.log("Image must be JPG, PNG or WebP and smaller than 2 MB")
-            
-            return false
-        }
-        return true
-    }
-
-    function handleInputAvatar(e: React.ChangeEvent<HTMLInputElement>) {
+    // Checks the selected image and compresses it in the browser, so big phone photos can be uploaded.
+    // Returns the compressed image, or null (and shows an error) if the image is not valid
+    async function prepareImage(e: React.ChangeEvent<HTMLInputElement>, maxWidth: number, maxHeight: number): Promise<File | null> {
         const file = e.target.files?.[0]
-        if (validateImage(file)){
-            setSelectedAvatar(file)
+        if (!file) return null
+
+        let error: string | null = null
+        let compressed: File | null = null
+
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            error = "Image must be JPG, PNG or WebP"
+        } else if (file.size > MAX_ORIGINAL_SIZE) {
+            error = "Image must be smaller than 30 MB"
         } else {
+            try {
+                compressed = await compressImage(file, maxWidth, maxHeight)
+            } catch (err) {
+                console.error("Error compressing image:", err)
+                error = "This image can't be read. Try with another JPG, PNG or WebP image"
+            }
+        }
+
+        if (error) {
             window.clearTimeout(timerRef.current)
             timerRef.current = window.setTimeout(() => { setOpen(true) }, 100)
-            state.error = "Image must be JPG, PNG or WebP and smaller than 2 MB"
-            const avatarFile = document.getElementById("avatarFile") as HTMLInputElement
-            avatarFile.value = ""
+            state.error = error
+            e.target.value = ""
+            return null
         }
+        return compressed
     }
 
-    function handleInputBanner(e: React.ChangeEvent<HTMLInputElement>) {
-        const file = e.target.files?.[0]
-        if (validateImage(file)){
-            setSelectedBanner(file)
-        } else {
-            window.clearTimeout(timerRef.current)
-            timerRef.current = window.setTimeout(() => { setOpen(true) }, 100)
-            state.error = "Image must be JPG, PNG or WebP and smaller than 2 MB"
-            const bannerFile = document.getElementById("bannerFile") as HTMLInputElement
-            bannerFile.value = ""
-        }
+    async function handleInputAvatar(e: React.ChangeEvent<HTMLInputElement>) {
+        const compressed = await prepareImage(e, 1024, 1024)
+        compressedAvatar.current = compressed
+        if (compressed) setSelectedAvatar(compressed)
+    }
+
+    async function handleInputBanner(e: React.ChangeEvent<HTMLInputElement>) {
+        const compressed = await prepareImage(e, 2560, 2560)
+        compressedBanner.current = compressed
+        if (compressed) setSelectedBanner(compressed)
     }
 
     // Display the selected Avatar to the img before saving
@@ -170,7 +184,10 @@ export default function Settings() {
             })
         }
 
-        // Finally we update the avatar and banner images
+        // Finally we update the avatar and banner images.
+        // The form has the original files of the inputs, so we replace them with the compressed ones
+        if (compressedAvatar.current) formData.set('avatarFile', compressedAvatar.current)
+        if (compressedBanner.current) formData.set('bannerFile', compressedBanner.current)
         updateUserAvatar(formData)
         updateUserBanner(formData)
 
