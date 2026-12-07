@@ -20,9 +20,9 @@ export default async function updateUserFriendship(requester_id:string | undefin
             [status, requester_id, addressee_id]
         );
 
-        return "User friendship updated successfully!";
+        return { success: true, message: "User friendship updated successfully." };
     } catch (error) {
         console.error("Error updating user friendship:", error);
-        return "Failed to update user friendship.";
+        return { success: false, message: "Failed to update user friendship." };
     }
 }

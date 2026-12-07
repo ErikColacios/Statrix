@@ -5,7 +5,6 @@ import getUserSearched from "../actions/getUserSearched";
 import Link from "next/link";
 import { insertUserFriendship } from "../actions/insertUserFriendship";
 import { FriendshipStatus } from "@/enums/FriendshipStatus";
-import updateUserFriendship from "@/actions/updateUserFriendship";
 import UserHoverCard from "./UserHoverCard";
 
 export default function AddNewFriendModal() {
@@ -48,17 +47,18 @@ export default function AddNewFriendModal() {
         return () => clearTimeout(timer)
     }, [search])
 
-    async function sendFriendRequest(addressee_id: string, addressee_name: string, status: FriendshipStatus | null) {
+    async function sendFriendRequest(addressee_id: string, addressee_name: string) {
         if (addressee_id === null || addressee_name === null) return
 
         setSendingId(addressee_id)
         try {
-            if (status === FriendshipStatus.REJECTED) {
-                await updateUserFriendship(undefined, addressee_id, FriendshipStatus.PENDING)
+            // Also replaces a previously rejected request, whoever sent it
+            const response = await insertUserFriendship(addressee_id, addressee_name)
+            if (response.success) {
+                setSentRequests((prev) => [...prev, addressee_id])
             } else {
-                await insertUserFriendship(addressee_id, addressee_name)
+                console.log(response.message)
             }
-            setSentRequests((prev) => [...prev, addressee_id])
         } catch (error) {
             console.log(error)
         } finally {
@@ -81,7 +81,7 @@ export default function AddNewFriendModal() {
             return <StatusBadge className="text-zinc-500 border-white/10 bg-white/5">Blocked</StatusBadge>
         }
         return (
-            <button onClick={() => sendFriendRequest(item.user_id, item.user_name, item.status)} disabled={sendingId === item.user_id}
+            <button onClick={() => sendFriendRequest(item.user_id, item.user_name)} disabled={sendingId === item.user_id}
                 className="shrink-0 flex items-center justify-center gap-2 h-9 px-4 rounded-xl text-sm font-semibold bg-linear-to-r from-green-500 to-lime-500 hover:from-green-500 hover:to-lime-600 shadow-lg shadow-green-900/40 transition duration-300 disabled:opacity-60">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6" /><path d="M22 11h-6" /></svg>
                 <span className="hidden sm:inline">Add</span>

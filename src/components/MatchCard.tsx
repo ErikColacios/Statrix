@@ -11,17 +11,6 @@ function formatNumber(n: number) {
     return Math.round(Number(n) || 0).toLocaleString("en-US")
 }
 
-// Witty title of the player from their library stats, shown over the most played game. null = no title
-function playerTitle(candidate: MatchCandidate): string | null {
-    const mostPlayed = candidate.most_played
-    if (candidate.total_hours >= 2000) return "Touched grass once. Didn't like it."
-    if (mostPlayed && mostPlayed.hours_played >= 150) return `Certified ${mostPlayed.game_name} enjoyer`
-    if (candidate.games_completed >= 50) return "Finishes what they start"
-    if (candidate.games_playing >= 5) return `Juggling ${candidate.games_playing} games at once`
-    if (candidate.games_all >= 200) return "Backlog? What backlog?"
-    return null
-}
-
 /**
  * Card of a match candidate, with the same bento design as the share card of the profile.
  * The top card can be dragged left (pass) or right (like).
@@ -66,7 +55,6 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
     const bannerUrl = candidate.user_banner ? `https://media.statrix.app/banners/${candidate.user_id}/${candidate.user_banner}` : "/bannerImages/banner_default.jpg"
     const mostPlayed = candidate.most_played
     const totalHours = formatNumber(candidate.total_hours)
-    const title = playerTitle(candidate)
 
     return (
         <motion.div style={{ x, rotate }} drag={isTop ? 'x' : false} dragMomentum={false} onDragEnd={handleDragEnd}
@@ -117,7 +105,7 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                         ].map(box => {
                             const value = formatNumber(box.value)
                             return (
-                                <div key={box.label} className='relative flex-1 min-h-0 flex flex-col justify-center px-3 py-1.5 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/70
+                                <div key={box.label} className='relative flex-1 min-h-0 flex flex-col justify-center px-3 py-1.5 rounded-lg overflow-hidden border border-white/10 bg-zinc-900/70
                                     [@media(max-height:800px)]:flex-row [@media(max-height:800px)]:items-center [@media(max-height:800px)]:justify-between [@media(max-height:800px)]:gap-1 [@media(max-height:800px)]:py-1'>
                                     <div className={`absolute -top-8 -right-8 w-20 h-20 rounded-full ${box.glow}`} />
                                     <p className='relative min-w-0 text-[11px] text-zinc-400 truncate'>{box.label}</p>
@@ -132,11 +120,6 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                         {mostPlayed?.game_base_image &&
                             <img src={mostPlayed.game_base_image} draggable={false} className='absolute inset-0 h-full w-full object-cover' alt={mostPlayed.game_name} />}
                         <div className='absolute inset-0 bg-gradient-to-b from-transparent from-25% via-black/70 via-60% to-black' />
-                        {/* Absolute, so it doesn't take space from the text below (on mobile the tile is short) */}
-                        {title &&
-                            <p className='absolute top-2 left-2 w-fit max-w-[calc(100%-1rem)] px-2 py-0.5 rounded-xl border border-green-500/40 bg-black/70 backdrop-blur text-[10px] sm:text-[11px] font-semibold leading-snug text-green-400 line-clamp-2'>
-                                {title}
-                            </p>}
                         <div className='relative mt-auto p-2.5 sm:p-3'>
                             <p className='text-[11px] sm:text-xs text-zinc-300'>Most played</p>
                             {mostPlayed

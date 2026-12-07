@@ -17,6 +17,8 @@ import ActivityWidget from "@/components/ActivityWidget";
 import { getUserActivity } from "@/actions/getUserActivity";
 import ShareCardButton from "@/components/ShareCardButton";
 import ProfileBento from "@/components/ProfileBento";
+import FriendRequestButton from "@/components/FriendRequestButton";
+import getFriendshipStatus from "@/actions/getFriendshipStatus";
 
 // Title, description and Open Graph data of the profile, so a shared link shows the user.
 // The image comes from ./opengraph-image.tsx
@@ -73,6 +75,8 @@ export default async function Profile({ params }: { params: { userName: string }
         getUserActivity(params.userName, 5),
         getListsUser(user.user_id, true) as Promise<List[]>,
     ])
+    // Only logged users visiting the profile of another user can send a friend request
+    const friendship = session && !canEdit ? await getFriendshipStatus(user.user_id) : null
     const userLists = featuredLists.slice(0, 3) // We show only the top 3 featured lists
     const lastReview = userReviews[0]
     const mostPlayed = userGameStats.topGames[0]
@@ -127,6 +131,11 @@ export default async function Profile({ params }: { params: { userName: string }
                                         {/* This button generates a card with the user stats and can be downloaded or shared */}
                                         <ShareCardButton userName={user.user_name} />
                                     </div>}
+
+                                {/* Profile of another user: send a friend request (or its current status) */}
+                                {friendship &&
+                                    <FriendRequestButton userId={user.user_id} userName={user.user_name}
+                                        initialStatus={friendship.status} isRequester={friendship.isRequester} />}
                             </div>
 
                             {/* Right column: bio, links and numbers */}
