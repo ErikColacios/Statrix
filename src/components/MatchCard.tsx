@@ -99,12 +99,16 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                                 {candidate.user_location}
                             </p>}
                         {candidate.user_bio &&
-                            <p className='mt-0.5 text-xs leading-snug text-zinc-400 line-clamp-2'>{candidate.user_bio}</p>}
+                            <p className='mt-0.5 text-xs leading-snug text-zinc-400 line-clamp-2 [@media(max-height:700px)]:line-clamp-1'>{candidate.user_bio}</p>}
                     </div>
                 </div>
 
-                {/* Game stats (left) + most played game (right) */}
-                <div className='flex-1 min-h-0 flex gap-2'>
+                {/* Game stats (left) + most played game (right).
+                    The card is shorter on phones with a short screen (its height depends on the screen height), so there:
+                    - max-height 800px: the stats show the label and the number in one line, so they need less height
+                    - max-height 700px: the bio has 1 line and the covers of the games in common are square
+                    - max-height 600px: the covers of the games in common are hidden (only the text is shown) */}
+                <div className='flex-1 min-h-24 flex gap-2'>
                     <div className='w-2/5 min-h-0 flex flex-col gap-2'>
                         {[
                             { label: "All games", value: candidate.games_all, color: "text-white", glow: "bg-[radial-gradient(circle,rgba(255,255,255,0.12)_0%,rgba(0,0,0,0)_70%)]" },
@@ -113,10 +117,12 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
                         ].map(box => {
                             const value = formatNumber(box.value)
                             return (
-                                <div key={box.label} className='relative flex-1 min-h-0 flex flex-col justify-center px-3 py-1.5 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/70'>
+                                <div key={box.label} className='relative flex-1 min-h-0 flex flex-col justify-center px-3 py-1.5 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/70
+                                    [@media(max-height:800px)]:flex-row [@media(max-height:800px)]:items-center [@media(max-height:800px)]:justify-between [@media(max-height:800px)]:gap-1 [@media(max-height:800px)]:py-1'>
                                     <div className={`absolute -top-8 -right-8 w-20 h-20 rounded-full ${box.glow}`} />
-                                    <p className='relative text-[11px] text-zinc-400'>{box.label}</p>
-                                    <p className={`relative mt-0.5 font-bold leading-none ${box.color} ${value.length > 5 ? 'text-xl' : 'text-2xl'}`}>{value}</p>
+                                    <p className='relative min-w-0 text-[11px] text-zinc-400 truncate'>{box.label}</p>
+                                    <p className={`relative mt-0.5 font-bold leading-none ${box.color} [@media(max-height:800px)]:mt-0
+                                        ${value.length > 5 ? 'text-xl [@media(max-height:800px)]:text-sm' : 'text-2xl [@media(max-height:800px)]:text-lg'}`}>{value}</p>
                                 </div>
                             )
                         })}
@@ -159,20 +165,20 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
 
                 {/* Games in common */}
                 <div className='shrink-0 flex flex-col p-3 rounded-2xl border border-green-500/30 bg-zinc-900/70'>
-                    <p className='mb-2 text-xs font-semibold text-green-400'>
+                    <p className='mb-2 text-xs font-semibold text-green-400 [@media(max-height:600px)]:mb-0'>
                         {candidate.common_games} {candidate.common_games === 1 ? 'game' : 'games'} in common
                     </p>
-                    <div className='grid grid-cols-5 gap-1.5'>
+                    <div className='grid grid-cols-5 gap-1.5 [@media(max-height:600px)]:hidden'>
                         {Array.from({ length: 5 }, (_, i) => {
                             const game = candidate.shared_games[i]
                             return game
-                                ? <div key={i} title={game.game_name} className='relative aspect-[3/4] rounded-lg overflow-hidden border border-white/10 bg-zinc-800'>
+                                ? <div key={i} title={game.game_name} className='relative aspect-[3/4] [@media(max-height:700px)]:aspect-square rounded-lg overflow-hidden border border-white/10 bg-zinc-800'>
                                     {game.game_base_image &&
                                         <img src={game.game_base_image.replace("t_720p", "t_cover_big")} draggable={false} className='h-full w-full object-cover' alt={game.game_name} />}
                                     {game.favourite &&
                                         <span className='absolute top-0.5 right-1 text-[10px] text-yellow-400 drop-shadow'>★</span>}
                                 </div>
-                                : <div key={i} className='aspect-[3/4] rounded-lg border border-dashed border-white/15 bg-zinc-800/40' />
+                                : <div key={i} className='aspect-[3/4] [@media(max-height:700px)]:aspect-square rounded-lg border border-dashed border-white/15 bg-zinc-800/40' />
                         })}
                     </div>
                 </div>
