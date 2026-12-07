@@ -215,7 +215,9 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
 
     if (nextSlide === 0)
         return (
-            <div id="modal" className={`relative w-full h-full flex flex-col justify-center sm:border sm:rounded-2xl bg-zinc-950 text-white shadow-2xl transition-colors duration-500 ${accent.border}`}>
+            // On mobile the modal is full screen: if the content doesn't fit it scrolls. It's centered with my-auto in the
+            // content (and not justify-center), because justify-center cuts the top of the content when it's taller than the screen
+            <div id="modal" className={`relative w-full h-full flex flex-col max-sm:overflow-y-auto sm:border sm:rounded-2xl bg-zinc-950 text-white shadow-2xl transition-colors duration-500 ${accent.border}`}>
 
                 {/* Blurred cover backdrop tinted by the score */}
                 <div className="absolute inset-0 overflow-hidden sm:rounded-2xl pointer-events-none" aria-hidden="true">
@@ -233,9 +235,11 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
                 </Dialog.Close>
 
-                <div className="relative flex flex-col items-center text-center sm:text-left sm:items-start sm:flex-row gap-6 sm:gap-8 p-6 sm:p-8">
+                {/* On mobile the top padding leaves room for the close and back buttons (top-15) */}
+                <div className="relative my-auto flex flex-col items-center text-center sm:text-left sm:items-start sm:flex-row gap-6 sm:gap-8 px-6 pt-24 pb-6 sm:p-8">
                     <aside className="flex flex-col items-center shrink-0 gap-3">
-                        <Link href={`/gamePage/${gameId}`} className="group relative w-32 sm:w-44 aspect-3/4 rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/10">
+                        {/* On short mobile screens the cover is a bit smaller, so more of the form fits without scrolling */}
+                        <Link href={`/gamePage/${gameId}`} className="group relative w-32 max-sm:[@media(max-height:740px)]:w-24 sm:w-44 aspect-3/4 rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/10">
                             <img src={coverSrc} className="w-full h-full object-cover transition duration-300 group-hover:scale-105 group-hover:opacity-80" width={80} height={80} alt="Game cover" />
                         </Link>
                         {userId &&
