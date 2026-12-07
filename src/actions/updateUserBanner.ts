@@ -10,8 +10,12 @@ const MAX_DIMENSION = 4096;
 
 export default async function updateUserBanner(formData: FormData) {
     const session: any = await getSessionUser()
-    const userId: string = session.user.id as string
+    const userId: string | undefined = session?.user?.id
     const allowedFormatsLong:string[] = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!userId) {
+        return { success: false, message: 'You must be logged in.' }
+    }
 
     const selectedBanner: File = formData.get('bannerFile') as File
 
@@ -20,7 +24,7 @@ export default async function updateUserBanner(formData: FormData) {
     }
 
     if (!allowedFormatsLong.includes(selectedBanner.type)) {
-        return;
+        return { success: false, message: "Only JPEG, PNG and WebP images are supported." }
     }
 
     const imageBuffer = Buffer.from(await selectedBanner.arrayBuffer())
@@ -37,13 +41,6 @@ export default async function updateUserBanner(formData: FormData) {
 
     if (!metadata.width || !metadata.height || metadata.width > MAX_DIMENSION || metadata.height > MAX_DIMENSION) {
         return { success: false, message: "The image dimensions are too large." }
-    }
-
-    if (!userId) {
-        return { success: false, message: 'You must be logged in.' }
-    }
-    if (!selectedBanner) {
-        return { success: false, message: 'No banner selected.' }
     }
 
     // We resize the validated image
@@ -93,9 +90,9 @@ export default async function updateUserBanner(formData: FormData) {
             }));
         }
 
-        return 'User banner updated successfully!'
+        return { success: true, message: 'User banner updated successfully.' }
     } catch (error) {
         console.error('Error updating user banner:', error)
-        return 'Failed to update user banner.'
+        return { success: false, message: 'Failed to update user banner.' }
     }
 }

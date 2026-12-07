@@ -236,10 +236,34 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
                 </Dialog.Close>
 
                 {/* On mobile the top padding leaves room for the close and back buttons (top-15) */}
-                <div className="relative my-auto flex flex-col items-center text-center sm:text-left sm:items-start sm:flex-row gap-6 sm:gap-8 px-6 pt-24 pb-6 sm:p-8">
-                    <aside className="flex flex-col items-center shrink-0 gap-3">
-                        {/* On short mobile screens the cover is a bit smaller, so more of the form fits without scrolling */}
-                        <Link href={`/gamePage/${gameId}`} className="group relative w-32 max-sm:[@media(max-height:740px)]:w-24 sm:w-44 aspect-3/4 rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/10">
+                <div className="relative my-auto flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-8 px-5 pt-24 pb-5 sm:p-8 text-left">
+
+                    {/* Mobile header: small cover, and the title and favourite / want to play next to it.
+                        It's compact so the whole modal fits in the screen without scrolling */}
+                    <div className="sm:hidden flex items-start gap-4">
+                        <Link href={`/gamePage/${gameId}`} className="shrink-0 w-20 aspect-3/4 rounded-lg overflow-hidden shadow-2xl ring-1 ring-white/10">
+                            <img src={coverSrc} className="w-full h-full object-cover" width={80} height={80} alt="Game cover" />
+                        </Link>
+                        <div className="min-w-0 flex flex-col gap-2">
+                            <Link href={`/gamePage/${gameId}`} className="text-lg font-bold leading-tight line-clamp-3">{gameName}</Link>
+                            {userId &&
+                                <div className="flex flex-wrap gap-1.5">
+                                    <div className="flex items-center gap-1 pl-2.5 pr-3 h-7 rounded-full bg-white/5 border border-white/10 text-xs text-zinc-300">
+                                        <StarButton handleStarred={handleStarred} favourite={starred} gameId={gameId} />
+                                        <p className="-ml-3">Favourite</p>
+                                    </div>
+                                    <button onClick={() => setWantToPlay(!wantToPlay)} aria-pressed={wantToPlay} title="Add to the games you want to play"
+                                        className={`flex items-center gap-1.5 px-3 h-7 rounded-full border text-xs transition ${wantToPlay ? 'bg-sky-500/15 border-sky-500/40 text-sky-300' : 'bg-white/5 border-white/10 text-zinc-300'}`}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill={wantToPlay ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></svg>
+                                        Want to play
+                                    </button>
+                                </div>}
+                        </div>
+                    </div>
+
+                    {/* Desktop: cover with favourite and want to play below */}
+                    <aside className="hidden sm:flex flex-col items-center shrink-0 gap-3">
+                        <Link href={`/gamePage/${gameId}`} className="group relative w-44 aspect-3/4 rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/10">
                             <img src={coverSrc} className="w-full h-full object-cover transition duration-300 group-hover:scale-105 group-hover:opacity-80" width={80} height={80} alt="Game cover" />
                         </Link>
                         {userId &&
@@ -258,11 +282,11 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
                         }
                     </aside>
 
-                    <div className="flex flex-col items-center sm:items-start w-full min-w-0">
-                        <Link href={`/gamePage/${gameId}`} className="text-2xl md:text-3xl font-bold leading-tight sm:pr-10 transition hover:text-zinc-300">{gameName}</Link>
+                    <div className="flex flex-col items-start w-full min-w-0">
+                        <Link href={`/gamePage/${gameId}`} className="hidden sm:block text-2xl md:text-3xl font-bold leading-tight pr-10 transition hover:text-zinc-300">{gameName}</Link>
 
                         {!userId &&
-                            <div className="text-zinc-400 my-10">
+                            <div className="text-zinc-400 my-6 sm:my-10">
                                 <p className="mb-8">Log in to add this game to your library and track your progress!</p>
                                 <Link href="/login" className="text-md sm:text-lg font-semibold text-white px-4 py-2 sm:px-6 sm:py-3 rounded-xl bg-linear-to-r from-green-500 to-lime-500 hover:from-green-500 hover:to-lime-600 shadow-lg shadow-green-900/40 transition duration-300">
                                     Start now
@@ -270,16 +294,16 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
                             </div>
                         }
                         {userId &&
-                            <div className="flex flex-col w-full gap-5 mt-5">
+                            <div className="flex flex-col w-full gap-4 sm:gap-5 sm:mt-5">
                                 {/* Score */}
-                                <div className="flex flex-col gap-2">
+                                <div className="flex flex-col gap-1.5 sm:gap-2">
                                     <p className={labelClass}>Score</p>
-                                    <div className="relative flex items-center justify-center sm:justify-start gap-3 group">
+                                    <div className="relative flex items-center justify-start gap-3 group">
                                         <span id={'scoreText'}
-                                            className={`flex shrink-0 items-center justify-center w-12 h-12 rounded-full bg-zinc-900/80 border-2 text-xl font-bold transition-colors duration-300 ${accent.border} ${accent.text}`}>
+                                            className={`flex shrink-0 items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-zinc-900/80 border-2 text-lg sm:text-xl font-bold transition-colors duration-300 ${accent.border} ${accent.text}`}>
                                             {Number(score) === 0 ? "NS" : score}</span>
-                                        {score === 0 && <p className="group-hover:hidden absolute left-16 sm:left-17 text-xs text-zinc-400 pointer-events-none">Drag to rate</p>}
-                                        <input min="0" max="10" value={score ? score : 0} className="w-full max-w-72 sm:max-w-none rangeSlider" type="range" onChange={handleScoreChange}></input>
+                                        {score === 0 && <p className="group-hover:hidden absolute left-14 sm:left-17 text-xs text-zinc-400 pointer-events-none">Drag to rate</p>}
+                                        <input min="0" max="10" value={score ? score : 0} className="w-full rangeSlider" type="range" onChange={handleScoreChange}></input>
                                     </div>
                                 </div>
 
@@ -313,24 +337,25 @@ export default function AddGameModal({ game, timerRef, setOpenToast, setToastMes
                                 </div>
 
                                 {/* Status */}
-                                <div className="flex flex-col gap-2 w-full text-left">
+                                <div className="flex flex-col gap-1.5 sm:gap-2 w-full text-left">
                                     <p className={labelClass}>Status</p>
-                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+                                    {/* On mobile the 4 options fit in one row, with the icon above the text */}
+                                    <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-[11px] sm:text-sm">
                                         {statusOptions.map((option) => (
                                             <button key={option.status}
                                                 onClick={() => handleStatusChange(option.status)}
-                                                className={`flex items-center justify-center h-10 px-2 rounded-lg border font-medium transition
+                                                className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-0 h-14 sm:h-10 px-1 sm:px-2 rounded-lg border font-medium transition
                                                 ${selectedStatus === option.status
                                                     ? `bg-linear-to-r ${option.activeClass} border-transparent shadow-lg`
                                                     : "bg-white/5 border-white/10 text-zinc-300 hover:text-white hover:bg-white/10"}`}>
-                                                <img src={option.icon} alt={option.alt} className={`${option.iconClass} mr-2`} />
+                                                <img src={option.icon} alt={option.alt} className={`${option.iconClass} sm:mr-2`} />
                                                 {option.status}</button>
                                         ))}
                                     </div>
                                 </div>
 
                                 {/* Actions */}
-                                <div className="w-full flex gap-3 mt-2">
+                                <div className="w-full flex gap-3 sm:mt-2">
                                     <Dialog.Close className="flex items-center justify-center w-full h-11 px-2 sm:px-6 rounded-xl font-semibold bg-linear-to-r from-green-500 to-lime-500 hover:from-green-500 hover:to-lime-600 shadow-lg shadow-green-900/40 transition duration-300"
                                         onClick={handleSaveUserGame} >
                                         <img src="/staticImages/icon_confirmation.png" alt="Bookmark icon" className="w-3 h-3 mr-2" />

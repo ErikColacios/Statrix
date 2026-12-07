@@ -28,6 +28,7 @@ export default function Settings() {
     const [selectedBanner, setSelectedBanner] = useState<File>()
     const [bannerUrl, setBannerUrl] = useState<string>("")
     const [matchmakingEnabled, setMatchmakingEnabled] = useState<boolean>(false)
+    const [isSaving, setIsSaving] = useState<boolean>(false)
     // Compressed images that are uploaded when saving (refs, so the save function always sees the last ones)
     const compressedAvatar = useRef<File | null>(null)
     const compressedBanner = useRef<File | null>(null)
@@ -63,8 +64,9 @@ export default function Settings() {
     }, [userInfo])
 
     async function handleConnectSteam() {
-        // Redirect the user to the Steam login page
-        router.push('/api/steam/login')
+        // Redirect the user to the Steam login page. It's a full page navigation and not router.push:
+        // the route redirects to another domain, and the Next.js router is meant for pages of the app
+        window.location.href = '/api/steam/login'
     }
 
     // Checks the selected image and compresses it in the browser, so big phone photos can be uploaded.
@@ -158,41 +160,78 @@ export default function Settings() {
     }, [selectedBanner])
 
     // Save the new user settings
+    // The toast is shown when the save has finished (state changes), not when the button is clicked
     async function handleUpdateUser(prevState: { error?: string; success?: string }, formData: FormData) {
-        
-        // In case this is a Google user
-        if (userInfo[0].user_google_id) {
-            formData.set('userEmail', userInfo[0].user_email)
-            const response = await updateUser(prevState, formData)
-            if (response?.error) {
-                return { error: response?.error }
-            }
-            if (userInfo[0].user_name !== formData.get('userName')) {
-                await signIn('google')
-            }
-        } else {
-            // Its NOT a Google user
-            const response = await updateUser(prevState, formData)
-            if (response?.error) {
-                return { error: response?.error }
+        setIsSaving(true)
+        try {
+            // The form has the original files of the image inputs. They are not needed to update the user data,
+            // and phone photos can be bigger than the upload limit, so they are removed (the compressed ones are sent below)
+            formData.delete('avatarFile')
+            formData.delete('bannerFile')
+
+            const isGoogleUser = !!userInfo[0].user_google_id
+            if (isGoogleUser) {
+                formData.set('userEmail', userInfo[0].user_email)
             }
 
-            await signIn('credentials', {
-                userNameLogIn: formData.get('userName'),
-                trigger: 'updateUser',
-                redirect: false,
-            })
+            const response = await updateUser(prevState, formData)
+            if (response?.error) {
+                return { error: response.error }
+            }
+
+            // The images are uploaded before refreshing the session, because signIn('google') leaves the page
+            const imageError = await uploadSelectedImages()
+            if (imageError) {
+                return { error: imageError }
+            }
+
+            if (isGoogleUser) {
+                if (userInfo[0].user_name !== formData.get('userName')) {
+                    await signIn('google')
+                }
+            } else {
+                await signIn('credentials', {
+                    userNameLogIn: formData.get('userName'),
+                    trigger: 'updateUser',
+                    redirect: false,
+                })
+            }
+
+            return { success: 'Settings updated successfully' }
+        } catch (error) {
+            console.error("Error saving settings:", error)
+            return { error: "Something went wrong saving your settings. Try again." }
+        } finally {
+            setIsSaving(false)
         }
-
-        // Finally we update the avatar and banner images.
-        // The form has the original files of the inputs, so we replace them with the compressed ones
-        if (compressedAvatar.current) formData.set('avatarFile', compressedAvatar.current)
-        if (compressedBanner.current) formData.set('bannerFile', compressedBanner.current)
-        updateUserAvatar(formData)
-        updateUserBanner(formData)
-
-        return { success: 'Settings updated successfully' }
     }
+
+    // Uploads the compressed avatar and banner, if the user has selected new ones. Returns an error message or null
+    async function uploadSelectedImages(): Promise<string | null> {
+        if (compressedAvatar.current) {
+            const avatarData = new FormData()
+            avatarData.set('avatarFile', compressedAvatar.current)
+            const result = await updateUserAvatar(avatarData)
+            if (!result.success) return result.message
+            compressedAvatar.current = null
+        }
+        if (compressedBanner.current) {
+            const bannerData = new FormData()
+            bannerData.set('bannerFile', compressedBanner.current)
+            const result = await updateUserBanner(bannerData)
+            if (!result.success) return result.message
+            compressedBanner.current = null
+        }
+        return null
+    }
+
+    // When a save finishes, the toast shows its result
+    useEffect(() => {
+        if (!state.success && !state.error) return
+        setOpen(false)
+        window.clearTimeout(timerRef.current)
+        timerRef.current = window.setTimeout(() => { setOpen(true) }, 100)
+    }, [state])
 
     return userInfo.map((item: any, ident: number) => (
         <section className="relative w-full flex text-white justify-center py-20" key={ident}>
@@ -232,14 +271,9 @@ export default function Settings() {
 
                             <div className="flex flex-col gap-4 w-full px-4 pt-16 sm:pt-8">
                                 <div className="ml-auto flex items-center space-x-4">
-                                    <button
-                                        onClick={() => {
-                                            setOpen(false)
-                                            window.clearTimeout(timerRef.current)
-                                            timerRef.current = window.setTimeout(() => { setOpen(true) }, 100)
-                                        }}
-                                        className="text-sm text-white px-4 py-1 rounded-lg bg-linear-to-r from-green-500 to-lime-500 hover:from-green-500 hover:to-lime-600 transition duration-300">
-                                        Save changes
+                                    <button disabled={isSaving}
+                                        className="text-sm text-white px-4 py-1 rounded-lg bg-linear-to-r from-green-500 to-lime-500 hover:from-green-500 hover:to-lime-600 transition duration-300 disabled:opacity-60 disabled:cursor-wait">
+                                        {isSaving ? "Saving..." : "Save changes"}
                                     </button>
                                 </div>
                                 <div>
@@ -396,7 +430,7 @@ export default function Settings() {
                     </div>
                 </Dialog.Root>
 
-                <Toast.Root className={`animate-slide-left flex flex-col fixed top-15 right-5 sm:right-15 text-white rounded shadow-green-500/30 border-green-600 p-2 
+                <Toast.Root className={`animate-slide-left flex flex-col fixed top-17 right-5 sm:right-15 text-white rounded shadow-green-500/30 border-green-600 p-2 
                     ${state?.error ? 'cardReviewRed' : state?.success ? 'cardReviewGreen' : ''}`} open={open} onOpenChange={setOpen}>
                     <Toast.Description asChild>
                         <div className="text-sm">

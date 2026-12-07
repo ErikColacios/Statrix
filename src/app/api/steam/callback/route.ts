@@ -42,7 +42,15 @@ export async function GET(req: NextRequest) {
 
   const steamId = steamIdMatch[1];
 
-  updateUserSteamId(steamId);
+  // Awaited, so the user is only told it's connected if it was really saved.
+  // It fails without a session, e.g. when the Steam login ended in the Steam app or another browser
+  const result = await updateUserSteamId(steamId);
+  if (!result.success) {
+    console.error("Steam callback: could not save the Steam id:", result.message);
+    return NextResponse.redirect(
+      `${process.env.NEXTAUTH_URL}/settings?steam=error`,
+    );
+  }
 
   return NextResponse.redirect(
     `${process.env.NEXTAUTH_URL}/settings?steam=connected`,

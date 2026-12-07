@@ -11,7 +11,7 @@ const MAX_DIMENSION = 4096;
 
 export default async function updateUserAvatar(formData: FormData) {
     const session: any = await getSessionUser()
-    const userId: string = session.user.id as string
+    const userId: string | undefined = session?.user?.id
     const allowedFormatsLong:string[] = ["image/jpeg", "image/png", "image/webp"];
 
     const selectedAvatar: File = formData.get('avatarFile') as File
@@ -92,9 +92,9 @@ export default async function updateUserAvatar(formData: FormData) {
             }));
         }
 
-        return 'User avatar updated successfully!'
+        return { success: true, message: 'User avatar updated successfully.' }
     } catch (error) {
         console.error('Error updating user avatar:', error)
-        return 'Failed to update user avatar.'
+        return { success: false, message: 'Failed to update user avatar.' }
     }
 }

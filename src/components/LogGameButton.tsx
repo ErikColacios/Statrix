@@ -1,5 +1,6 @@
 "use client"
 import React, { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Dialog, Toast } from "radix-ui"
 import { useRouter } from "next/navigation"
 import SearchGameBar from "./SearchGameBar"
@@ -17,7 +18,10 @@ export default function LogGameButton() {
     const timerRef = useRef(0)
     const [openToast, setOpenToast] = useState(false)
     const [toastMessage, setToastMessage] = useState("")
+    // document.body only exists in the browser, so the toast viewport is rendered after mounting
+    const [isMounted, setIsMounted] = useState<boolean>(false)
     useEffect(() => {
+        setIsMounted(true)
         return () => clearTimeout(timerRef.current)
     }, [])
 
@@ -81,7 +85,7 @@ export default function LogGameButton() {
                 </Dialog.Portal>
             </Dialog.Root>
 
-            <Toast.Root className={`z-[101] fixed animate-slide-left flex flex-col bottom-15 right-5 sm:right-15 text-white
+            <Toast.Root className={`z-[101] fixed animate-slide-left flex flex-col top-17 right-5 sm:right-15 text-white
                 rounded shadow-green-500/30 border-green-600 p-2 cardReviewGreen`} open={openToast} onOpenChange={setOpenToast}>
                 <Toast.Description>
                     <div className="flex items-center space-x-2">
@@ -91,7 +95,9 @@ export default function LogGameButton() {
                 </Toast.Description>
                 <Toast.Close />
             </Toast.Root>
-            <Toast.Viewport />
+            {/* The viewport (where the toast is rendered) goes to the body: this button is inside the navbar, which has
+                backdrop-blur, and that makes "fixed" elements inside it be positioned against the navbar instead of the screen */}
+            {isMounted && createPortal(<Toast.Viewport />, document.body)}
         </Toast.Provider>
     )
 }
