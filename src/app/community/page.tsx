@@ -8,6 +8,7 @@ import UserHoverCard from '@/components/UserHoverCard'
 import CommunityReviewCard from '@/components/CommunityReviewCard'
 import getCommunityReviews from '@/actions/getCommunityReviews'
 import { ReviewMode } from '@/enums/ReviewMode'
+import MatchPromo from '@/components/MatchPromo'
 
 // Provisional page: the final design (sidebar, onboarding checklist, load more) comes in the next step
 export default async function Community() {
@@ -107,6 +108,11 @@ export default async function Community() {
                         </div>
                     ))}
                 </CardSlider>
+            </section>
+
+            {/* Matchmaking promo */}
+            <section className="mt-16">
+                <MatchPromo href="/match" />
             </section>
 
             {/* New lists */}

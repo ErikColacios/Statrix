@@ -17,6 +17,7 @@ import AppWindow from "@/components/landing/AppWindow"
 import FlareButton from "@/components/landing/FlareButton"
 import FaqItem from "@/components/landing/FaqItem"
 import ProfileCardFake from "@/components/landing/ProfileCardFake"
+import MatchPromo from "@/components/MatchPromo"
 import dummies from "@/util/dummies"
 
 const covers = [
@@ -266,6 +267,14 @@ export default function LandingPage() {
             ))}
           </div>
         </div>
+      </section>
+
+
+      {/* MATCHMAKING: without session /match redirects to the home, so the button goes to the sign up */}
+      <section className="relative isolate bg-canvas pb-16 md:pb-24">
+        <motion.div {...fadeUp} className="mx-auto max-w-6xl px-6">
+          <MatchPromo href="/signup" />
+        </motion.div>
       </section>
 
 

@@ -51,8 +51,13 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
         }
     }, [forcedSwipe, isTop])
 
-    const avatarUrl = candidate.user_avatar ? `https://media.statrix.app/avatars/${candidate.user_id}/${candidate.user_avatar}` : "/avatarImages/avatar_default.jpg"
-    const bannerUrl = candidate.user_banner ? `https://media.statrix.app/banners/${candidate.user_id}/${candidate.user_banner}` : "/bannerImages/banner_default.jpg"
+    // A path that starts with "/" is a local image (used by the demo card of MatchPromo), otherwise the file is in R2
+    const avatarUrl = candidate.user_avatar
+        ? (candidate.user_avatar.startsWith("/") ? candidate.user_avatar : `https://media.statrix.app/avatars/${candidate.user_id}/${candidate.user_avatar}`)
+        : "/avatarImages/avatar_default.jpg"
+    const bannerUrl = candidate.user_banner
+        ? (candidate.user_banner.startsWith("/") ? candidate.user_banner : `https://media.statrix.app/banners/${candidate.user_id}/${candidate.user_banner}`)
+        : "/bannerImages/banner_default.jpg"
     const mostPlayed = candidate.most_played
     const totalHours = formatNumber(candidate.total_hours)
 
@@ -62,7 +67,10 @@ export default function MatchCard({ candidate, isTop, forcedSwipe, onSwipe }: {
             ${isTop ? 'cursor-grab active:cursor-grabbing' : 'scale-95 translate-y-4 opacity-60 pointer-events-none'}`}>
 
             {/* The banner, blurred, tints the top of the card (like the share card) */}
-            <img src={bannerUrl} draggable={false} className='absolute inset-x-0 top-0 h-1/2 w-full object-cover opacity-45 blur-2xl scale-110' alt='' aria-hidden="true" />
+            {/* overflow-hidden: the blur and the scale-110 make the image bigger than h-1/2, without it it shows below the gradient as a halo */}
+            <div className='absolute inset-x-0 top-0 h-1/2 overflow-hidden' aria-hidden="true">
+                <img src={bannerUrl} draggable={false} className='h-full w-full object-cover opacity-45 blur-2xl scale-110' alt='' />
+            </div>
             <div className='absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-transparent via-black/60 to-black' aria-hidden="true" />
 
             {/* Like / pass stamps, visible while dragging */}
