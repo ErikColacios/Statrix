@@ -5,10 +5,13 @@ import getPopularLists from '@/actions/getPopularLists'
 import CardSlider from '@/components/CardSlider'
 import List from '@/components/landing/List'
 import UserHoverCard from '@/components/UserHoverCard'
+import CommunityReviewCard from '@/components/CommunityReviewCard'
+import getCommunityReviews from '@/actions/getCommunityReviews'
+import { ReviewMode } from '@/enums/ReviewMode'
 
 // Provisional page: the final design (sidebar, onboarding checklist, load more) comes in the next step
 export default async function Community() {
-    const [feed, popular] = await Promise.all([getFeedActivity(), getPopularLists()])
+    const [feed, popular, { reviews }] = await Promise.all([getFeedActivity(), getPopularLists(), getCommunityReviews(ReviewMode.POPULAR, 4)])
 
     return (
         <div className="relative isolate w-full min-w-0 px-4 pt-28 pb-16 md:pt-32">
@@ -147,6 +150,37 @@ export default async function Community() {
                         </Link>
                     ))}
                 </CardSlider>
+            </section>
+
+            {/* Popular reviews */}
+            <section className="mt-16">
+                <div className="mb-5 flex items-end gap-4 border-b border-edge pb-4">
+                    <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 items-center justify-center">
+                            <img src="/staticImages/icon_heart_gray.png" alt="" className="w-4" />
+                        </span>
+                        <div>
+                            <h2 className="text-2xl font-semibold">Popular reviews</h2>
+                            <p className="text-sm text-smoke">What the community thinks about the games they play.</p>
+                        </div>
+                    </div>
+                    <Link href="/reviews" className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-edge bg-white/[0.03] px-4 py-1.5 text-sm font-medium text-smoke transition hover:border-green-500/40 hover:text-snow">
+                        See all
+                    </Link>
+                </div>
+
+                {reviews.length === 0 && (
+                    <div className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-edge bg-white/[0.02] px-4 py-14 text-center">
+                        <p className="font-semibold">No reviews yet</p>
+                        <p className="text-sm text-smoke">When players start reviewing games, you will see them here.</p>
+                    </div>
+                )}
+
+                <div className="grid gap-5 lg:grid-cols-2">
+                    {reviews.map((review: CommunityReview) => (
+                        <CommunityReviewCard key={review.review_id} review={review} isLogged from="community" />
+                    ))}
+                </div>
             </section>
         </div>
     )

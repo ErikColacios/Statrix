@@ -49,7 +49,8 @@ export default async function Navbar() {
                 <div className="ml-auto flex items-center gap-1">
                     {user &&
                         <>
-                            <div className="md:hidden">
+                            {/* mr-1.5: extra space from the Log button, this one is only shown on mobile */}
+                            <div className="mr-1.5 md:hidden">
                                 <NavbarMatchButton />
                             </div>
                             <div className="mr-1">

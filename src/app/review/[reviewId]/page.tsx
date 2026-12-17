@@ -31,11 +31,12 @@ function scoreClasses(score: number) {
     return 'text-gray-300 border-white/10'
 }
 
-function cardClasses(score: number) {
-    if (score >= 8) return 'cardReviewGreen shadow-green-500/30 border-green-600'
-    if (score >= 4) return 'cardReviewYellow shadow-yellow-500/30 border-yellow-700/80'
-    if (score > 0) return 'cardReviewRed shadow-rose-500/30 border-rose-700'
-    return 'bg-zinc-900/80 shadow-zinc-500/30 border-white/10'
+// Top line of the card, with the color of the score (same as the Community and Reviews cards)
+function accentClasses(score: number) {
+    if (score >= 8) return 'from-green-500 to-lime-400'
+    if (score >= 4) return 'from-yellow-500 to-amber-400'
+    if (score > 0) return 'from-rose-600 to-rose-400'
+    return 'from-zinc-500 to-zinc-400'
 }
 
 type Props = {
@@ -52,7 +53,11 @@ export default async function Review({ params, searchParams }: Props) {
     // Only known values are accepted, so the URL can't be used to redirect to another site
     const back = searchParams.from === 'profile'
         ? { href: `/profile/${review.user_name}`, label: `Back to ${review.user_name}'s profile` }
-        : { href: `/gamePage/${review.game_id}`, label: `Back to ${review.game_name}` }
+        : searchParams.from === 'reviews'
+            ? { href: '/reviews', label: 'Back to Reviews' }
+            : searchParams.from === 'community'
+                ? { href: '/community', label: 'Back to Community' }
+                : { href: `/gamePage/${review.game_id}`, label: `Back to ${review.game_name}` }
 
     const score = Number(review.game_score)
     const reviewDate = new Date(review.review_date).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -61,11 +66,22 @@ export default async function Review({ params, searchParams }: Props) {
         <div className='w-full sm:w-5/6 lg:w-3/5 2xl:w-2/5 px-4 pt-20 pb-8'>
             <BackLink href={back.href}>{back.label}</BackLink>
 
-            <article className={`mt-6 rounded-lg border bg-zinc-900/80 shadow-lg p-4 sm:p-6 ${cardClasses(score)}`}>
-                <div className="flex gap-4 sm:gap-6">
+            <article className="relative mt-6 overflow-hidden rounded-2xl border border-edge bg-card shadow-lg p-4 sm:p-6">
+                {/* Blurred game cover behind the header only, so the long text stays on a plain background */}
+                {/* overflow-hidden: the scale-125 makes the image taller than h-72, without it the bottom part shows below the gradients */}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 overflow-hidden">
+                    <img src={review.game_base_image} alt="" className="h-full w-full scale-125 object-cover opacity-30 blur-2xl" />
+                </div>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-r from-card via-card/80 to-card/30" />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-transparent to-card" />
+                {/* Score colored line */}
+                <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${accentClasses(score)}`} />
+
+                {/* relative: so the content paints above the blurred background */}
+                <div className="relative flex gap-4 sm:gap-6">
                     {/* Game cover */}
                     <Link href={`/gamePage/${review.game_id}`} className="shrink-0">
-                        <img src={review.game_base_image} className="w-20 h-28 sm:w-28 sm:h-38 object-cover rounded-md border border-white/10 transition hover:border-green-400" alt="Game cover" />
+                        <img src={review.game_base_image} className="w-20 h-28 sm:w-28 sm:h-38 object-cover rounded-md border border-white/10 shadow-lg shadow-black/60 transition hover:border-green-400" alt="Game cover" />
                     </Link>
 
                     <div className="flex flex-col min-w-0">
@@ -96,9 +112,9 @@ export default async function Review({ params, searchParams }: Props) {
                 </div>
 
                 {/* Full review, keeping the line breaks the user wrote */}
-                <p className="mt-6 text-base leading-relaxed whitespace-pre-line break-words">{review.body}</p>
+                <p className="relative mt-6 text-base leading-relaxed whitespace-pre-line break-words">{review.body}</p>
 
-                <div className="mt-6 pt-4 border-t border-white/10">
+                <div className="relative mt-6 pt-4 border-t border-white/10">
                     <LikeReviewButton
                         reviewId={review.review_id}
                         gameId={review.game_id}
