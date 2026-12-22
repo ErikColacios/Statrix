@@ -1,5 +1,6 @@
 'use server'
-import React from 'react'
+import React, { cache } from 'react'
+import type { Metadata } from 'next'
 import getUserInfo from '@/actions/getUserInfo'
 import getGameInfoIGDB from '@/actions/getGameInfoIGDB'
 import getGlobalUserVideogame from '@/actions/getGlobalUserVideogame'
@@ -13,17 +14,53 @@ import getSimilarGamesIGDB from '@/actions/getSimilarGamesIGDB'
 import Link from 'next/link'
 import CardSlider from '@/components/CardSlider'
 
+// The same request is shared by generateMetadata and the page, so IGDB is only called once per visit
+const getGame = cache(async (gameId: number) => {
+    const gameInfo = await getGameInfoIGDB(gameId)
+    return Array.isArray(gameInfo) ? gameInfo[0] : undefined
+})
+
+// Title, description and preview image of each game, so every game can show up in search results
+export async function generateMetadata({ params }: { params: { game_id: number } }): Promise<Metadata> {
+    const game = await getGame(params.game_id).catch(() => undefined)
+    if (!game) return { title: 'Game - Statrix' }
+
+    // "Feb 25, 2022" -> "2022"
+    const year = game.release_dates?.[0]?.human?.match(/\d{4}/)?.[0]
+    const title = `${game.name}${year ? ` (${year})` : ''}: Reviews & Ratings - Statrix`
+    const summary: string = game.summary ?? ''
+    const intro = `Track ${game.name}, see what players think and read their reviews on Statrix.`
+    const fullDescription = summary ? `${intro} ${summary}` : intro
+    const description = fullDescription.length > 160 ? `${fullDescription.slice(0, 157)}...` : fullDescription
+    const image = game.cover?.image_id ? `https://images.igdb.com/igdb/image/upload/t_720p/${game.cover.image_id}.jpg` : undefined
+
+    return {
+        title,
+        description,
+        alternates: { canonical: `/gamePage/${game.id}` },
+        openGraph: {
+            type: 'website',
+            url: `/gamePage/${game.id}`,
+            siteName: 'Statrix',
+            locale: 'en_US',
+            title,
+            description,
+            images: image ? [image] : undefined,
+        },
+        twitter: { card: 'summary_large_image', title, description, images: image ? [image] : undefined },
+    }
+}
+
 export default async function GamePage({ params }: { params: { list_id: string; game_id: number } }) {
     const session = await getSessionUser()
     const userId = session?.user.id as string | undefined
     const userName = session?.user.name as string | undefined
 
     const userInfo = await getUserInfo(userName)
-    const gameInfo = await getGameInfoIGDB(params.game_id)
     const globalStats = await getGlobalUserVideogame(params.game_id)
     const gameReviews = await getGameReviews(params.game_id, ReviewMode.POPULAR)
 
-    const game = gameInfo[0]
+    const game = await getGame(params.game_id)
 
     if (!game) {
         return (
